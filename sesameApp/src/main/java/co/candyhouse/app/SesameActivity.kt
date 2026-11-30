@@ -184,7 +184,11 @@ class SesameActivity : ComponentActivity() {
             ble, registration, keyHandoff,
             language = { resources.configuration.locales[0].toLanguageTag() },
             requestBle = ::requestBle,
-            startDiscovery = { discovering = true; requestBle() },
+            startDiscovery = {
+                discovering = true
+                bleEnableDeclined = false
+                requestBle()
+            },
             stopDiscovery = { discovering = false; registration.stop() },
             registeredKey = { registeredKey },
             showRoute = {
@@ -333,6 +337,8 @@ class SesameActivity : ComponentActivity() {
 
     private var askedBle = false
     private var promptedBle = false
+    private var bleEnablePending = false
+    private var bleEnableDeclined = false
     private var disclosedBlePermissions: Array<String>? = null
     private fun requestBle() {
         val permissions =
@@ -352,8 +358,11 @@ class SesameActivity : ComponentActivity() {
         }
         ble.resume()
         if (discovering) {
-            if (CHBleManager.mScanning == CHScanStatus.BleClose) startActivityForResult(Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE), RequestCode.BLE_ENABLE)
-            else registration.start()
+            if (CHBleManager.mScanning == CHScanStatus.BleClose && !bleEnablePending && !bleEnableDeclined) {
+                bleEnablePending = true
+                startActivityForResult(Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE), RequestCode.BLE_ENABLE)
+            }
+            registration.start()
         }
     }
 
@@ -452,7 +461,11 @@ class SesameActivity : ComponentActivity() {
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
         if (requestCode == RequestCode.FILE_CHOOSER) media.fileResult(resultCode, data)
-        if (requestCode == RequestCode.BLE_ENABLE && resultCode == RESULT_OK) requestBle()
+        if (requestCode == RequestCode.BLE_ENABLE) {
+            bleEnablePending = false
+            if (resultCode == RESULT_OK) requestBle()
+            else bleEnableDeclined = true
+        }
     }
 
     override fun onResume() {

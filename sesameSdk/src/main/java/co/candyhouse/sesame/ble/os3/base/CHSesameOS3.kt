@@ -72,6 +72,11 @@ internal open class CHSesameOS3 : CHBaseDevice(), CHSesameOS3Publish {
             return
         }
 
+        if (isNeedAuthFromServer == true && !isInternetAvailable()) {
+            deviceStatus = CHDeviceStatus.WaitingForAuth
+            return
+        }
+
         // Check if the device address is already in the connectR list
         if (CHBleManager.connectR.contains(deviceAddress)) {
             L.d("[say]", "[connect] 已连接")
@@ -458,6 +463,10 @@ internal open class CHSesameOS3 : CHBaseDevice(), CHSesameOS3Publish {
                     ) {
                         it.onSuccess {
                             (this as CHDeviceUtil).login(it.data)
+                        }
+                        it.onFailure {
+                            L.d("[say]", "[signGuestKey] failed: ${it.message}")
+                            disconnect {}
                         }
                     }
                 } else {
