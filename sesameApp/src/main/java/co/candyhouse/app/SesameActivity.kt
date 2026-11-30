@@ -6,6 +6,7 @@ import android.bluetooth.BluetoothAdapter
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.ColorStateList
+import android.content.res.Resources
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.net.ConnectivityManager
@@ -44,11 +45,13 @@ import co.candyhouse.app.connecteddevice.SesameConnectedDeviceService
 import co.candyhouse.app.data.KeyHandoff
 import co.candyhouse.app.nfc.NfcTags
 import co.candyhouse.app.push.PushNotification
+import co.candyhouse.app.ui.AppAppearance
 import co.candyhouse.app.ui.AppRoute
 import co.candyhouse.app.ui.AppToolbar
 import co.candyhouse.app.ui.ExternalPage
 import co.candyhouse.app.ui.RequestCode
 import co.candyhouse.app.ui.StartupCover
+import co.candyhouse.app.ui.SystemBarsBackground
 import co.candyhouse.app.ui.WebMediaAccess
 import co.candyhouse.app.util.AppEnvironment
 import co.candyhouse.app.util.dp
@@ -72,6 +75,7 @@ import org.json.JSONObject
 class SesameActivity : ComponentActivity() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private lateinit var root: FrameLayout
+    private val systemBars = SystemBarsBackground()
     private lateinit var web: WebView
     private lateinit var webChrome: WebChromeClient
     private lateinit var toolbar: AppToolbar
@@ -115,7 +119,7 @@ class SesameActivity : ComponentActivity() {
         (application as SesameApp).apply { activityPresent = true; stopBackgroundWeb() }
         initializeBle()
         createLayout()
-        startupCover = StartupCover(this, root) {
+        startupCover = StartupCover(this, root, AppAppearance.saved(this).cover) {
             if (!::web.isInitialized) {
                 tryCreateWebView()
                 return@StartupCover
@@ -148,16 +152,36 @@ class SesameActivity : ComponentActivity() {
         }
     }
 
+    private fun setAppearance(appearance: AppAppearance) {
+        val saved = AppAppearance.saved(this)
+        if (appearance != saved) {
+            appearance.save(this)
+            if (Build.VERSION.SDK_INT >= 33 && appearance.dark != saved.dark) {
+                splashScreen.setSplashScreenTheme(if (appearance.dark) R.style.SplashDark else Resources.ID_NULL)
+            }
+        }
+        applyAppearance(appearance)
+    }
+
+    private fun applyAppearance(appearance: AppAppearance) {
+        systemBars.setColors(appearance.background, appearance.bottom)
+        toolbar.setAppearance(appearance)
+        WindowCompat.getInsetsController(window, window.decorView).apply {
+            isAppearanceLightStatusBars = !appearance.dark
+            isAppearanceLightNavigationBars = !appearance.dark
+        }
+    }
+
     private fun createLayout() {
         WindowCompat.setDecorFitsSystemWindows(window, false)
         WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightNavigationBars = true
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
-            window.navigationBarColor = Color.BLACK
-        }
-        root = FrameLayout(this).apply { setBackgroundColor(Color.WHITE) }
+        window.navigationBarColor = if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) Color.BLACK else Color.TRANSPARENT
+        window.statusBarColor = Color.TRANSPARENT
+        root = FrameLayout(this).apply { background = systemBars }
         ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
             val safe = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout() or WindowInsetsCompat.Type.ime())
             view.setPadding(safe.left, safe.top, safe.right, safe.bottom)
+            systemBars.setBottomHeight(safe.bottom)
             WindowInsetsCompat.CONSUMED
         }
         setContentView(root)
@@ -175,6 +199,7 @@ class SesameActivity : ComponentActivity() {
             indeterminateTintList = ColorStateList.valueOf(0xff28aeb1.toInt())
         }
         root.addView(pageProgress, FrameLayout.LayoutParams(dp(40), dp(40), Gravity.CENTER))
+        applyAppearance(AppAppearance.saved(this))
     }
 
     private fun connectBridge() {
@@ -207,6 +232,7 @@ class SesameActivity : ComponentActivity() {
             openAppSettings = { startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null))) },
             watchNfc = { nfc.binding = it },
             haptic = { haptic(web, it) },
+            setAppearance = ::setAppearance,
             uiReady = { if (!startupDocumentFailed) startupCover.ready(web) },
             requestPermission = ::requestSaveMediaPermission
         )

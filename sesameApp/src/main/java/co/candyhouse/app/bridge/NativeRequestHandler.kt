@@ -19,6 +19,7 @@ import co.candyhouse.app.connecteddevice.SesameConnectedDeviceService
 import co.candyhouse.app.data.KeyHandoff
 import co.candyhouse.app.data.auth.LegacySession
 import co.candyhouse.app.media.MediaSaver
+import co.candyhouse.app.ui.AppAppearance
 import co.candyhouse.app.ui.AppRoute
 import co.candyhouse.app.util.toKeyJson
 import co.candyhouse.sesame.utils.L
@@ -47,6 +48,7 @@ class NativeRequestHandler(
     private val locationDisclosure: (Boolean) -> Unit = {},
     private val watchNfc: (String?) -> Unit = {},
     private val haptic: (Long) -> Unit = {},
+    private val setAppearance: (AppAppearance) -> Unit = {},
     private val uiReady: () -> Unit = {},
     requestPermission: suspend (String) -> Boolean = { false }
 ) {
@@ -160,6 +162,11 @@ class NativeRequestHandler(
 
                 "home.haptic" -> {
                     haptic(json.optLong("duration", 0).coerceIn(0, 100)); reply(true)
+                }
+
+                "home.setAppearance" -> {
+                    setAppearance(AppAppearance.from(json))
+                    reply(true)
                 }
 
                 "home.dropDevice" -> {

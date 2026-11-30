@@ -15,7 +15,7 @@ import co.candyhouse.app.R
 import co.candyhouse.app.util.dp
 
 /** Covers only the initial document. The WebView remains visible and continues drawing underneath. */
-class StartupCover(activity: Activity, private val parent: FrameLayout, retry: () -> Unit) {
+class StartupCover(activity: Activity, private val parent: FrameLayout, coverColor: Int?, retry: () -> Unit) {
     var active = true
         private set
     private var generation = 0L
@@ -26,7 +26,7 @@ class StartupCover(activity: Activity, private val parent: FrameLayout, retry: (
     }
     private val cover = FrameLayout(activity).apply {
         val colors = activity.obtainStyledAttributes(intArrayOf(android.R.attr.colorBackground))
-        setBackgroundColor(colors.getColor(0, android.graphics.Color.WHITE))
+        setBackgroundColor(coverColor ?: colors.getColor(0, android.graphics.Color.WHITE))
         colors.recycle()
         isClickable = true
         addView(coverIcon, FrameLayout.LayoutParams(activity.dp(192), activity.dp(192), Gravity.CENTER))

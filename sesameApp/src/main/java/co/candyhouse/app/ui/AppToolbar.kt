@@ -21,4 +21,9 @@ class AppToolbar(context: Context, onBack: () -> Unit) : FrameLayout(context) {
         setBackgroundColor(Color.WHITE)
         addView(back, LayoutParams(context.dp(48), -1, Gravity.START))
     }
+
+    fun setAppearance(appearance: AppAppearance) {
+        setBackgroundColor(appearance.background)
+        if (appearance.dark) back.setColorFilter(Color.WHITE) else back.clearColorFilter()
+    }
 }
