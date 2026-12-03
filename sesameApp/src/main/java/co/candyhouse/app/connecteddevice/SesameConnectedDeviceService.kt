@@ -85,12 +85,12 @@ class SesameConnectedDeviceService : Service() {
             if (manager.getNotificationChannel(WIDGET_CHANNEL) != null ||
                 (Build.VERSION.SDK_INT >= 29 && oldChannel?.importance == NotificationManager.IMPORTANCE_LOW && !oldChannel.hasUserSetImportance())
             ) widgetChannel = WIDGET_CHANNEL
-            manager.createNotificationChannel(NotificationChannel(widgetChannel, "sesame widget", NotificationManager.IMPORTANCE_HIGH).apply {
+            manager.createNotificationChannel(NotificationChannel(widgetChannel, getString(R.string.sesame_widget), NotificationManager.IMPORTANCE_HIGH).apply {
                 description = "sesame_widget"
                 enableVibration(true)
                 lockscreenVisibility = Notification.VISIBILITY_SECRET
             })
-            manager.createNotificationChannel(NotificationChannel(SERVICE_CHANNEL, getString(R.string.sesame_widget), NotificationManager.IMPORTANCE_LOW))
+            manager.createNotificationChannel(NotificationChannel(SERVICE_CHANNEL, getString(R.string.background_service), NotificationManager.IMPORTANCE_LOW))
         }
         network.registerDefaultNetworkCallback(networkCallback)
         app.ble.observers.add(observer)

@@ -6,4 +6,7 @@
     <string name="widget_unlock_all">全部解锁</string>
     <string name="auto_unlock_service_notification">正在通过蓝牙等待检测已登记的芝麻</string>
     <string name="sesame_widget">通知栏小部件</string>
+    <string name="background_service">后台服务</string>
+    <string name="notifications">通知</string>
+    <string name="announcements">公告</string>
 </resources>

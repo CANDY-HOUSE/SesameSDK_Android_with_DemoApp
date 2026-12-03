@@ -130,7 +130,13 @@ class SesameActivity : ComponentActivity() {
         tryCreateWebView()
         connectivity.registerDefaultNetworkCallback(retryStartupWhenOnline)
         observePush()
-        nfcIntent = intent.takeIf { it.action?.startsWith("android.nfc.action.") == true }
+        // A restored or history-relaunched Activity gets its old intent again; acting on it would repeat the tap or push.
+        if (savedInstanceState == null && intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0) {
+            nfcIntent = intent.takeIf { it.action?.startsWith("android.nfc.action.") == true }
+        } else {
+            PushNotification.consumeRoute(intent)
+            PushNotification.consumeUrl(intent)
+        }
         // Let WebView start loading before asking Firebase to refresh the installation token.
         root.post { scope.launch { (application as SesameApp).subscriptionManager.refreshToken() } }
     }
@@ -221,6 +227,7 @@ class SesameActivity : ComponentActivity() {
             pushInfo = {
                 JSONObject().put("pushToken", push.token()).put("appIdentifyId", push.installationId).put("env", JSONArray(AppEnvironment.collect(this)))
                     .put("language", resources.configuration.locales[0].toLanguageTag()).put("enabled", NotificationManagerCompat.from(this).areNotificationsEnabled())
+                    .put("platform", "android")
             },
             notificationSettings = ::openNotificationSettings,
             openWebPage = ::openWebPage,

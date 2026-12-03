@@ -51,7 +51,7 @@
         android:theme="@style/AppTheme">
         <activity
             android:name=".SesameActivity"
-            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|uiMode|fontScale"
             android:exported="true"
             android:launchMode="singleTop"
             android:screenOrientation="portrait"

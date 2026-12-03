@@ -24,7 +24,7 @@ object PushNotification {
         val manager = context.getSystemService(NotificationManager::class.java)
         val channel = if (announcement) "announcement_channel" else "sesame_notifications"
         if (Build.VERSION.SDK_INT >= 26) manager.createNotificationChannel(
-            NotificationChannel(channel, context.getString(R.string.Sesame), NotificationManager.IMPORTANCE_HIGH)
+            NotificationChannel(channel, context.getString(if (announcement) R.string.announcements else R.string.notifications), NotificationManager.IMPORTANCE_HIGH)
         )
         if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) return
         val id = (System.currentTimeMillis() and 0x7fffffff).toInt()

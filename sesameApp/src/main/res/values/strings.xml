@@ -6,4 +6,7 @@
     <string name="widget_unlock_all">Unlock All</string>
     <string name="auto_unlock_service_notification">Waiting to detect your registered Sesame over Bluetooth</string>
     <string name="sesame_widget">Notification Widget</string>
+    <string name="background_service">Background Service</string>
+    <string name="notifications">Notifications</string>
+    <string name="announcements">Announcements</string>
 </resources>
