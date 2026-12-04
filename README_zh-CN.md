@@ -68,6 +68,51 @@ CHBleSupport.initialize(backend, keyStore, gatewayTenantId)
 CHBleManager(applicationContext)
 ```
 
+SDK 自身不连接云端，需要后端参与的环节都通过 `CHBleHost` 交给应用。SesameApp 的 `BleBackend` 把它们经 Bridge 转给 Biz，这是本 App 的做法，不是 SDK 的要求。只通过蓝牙使用 OS3 设备时不需要服务器，可按下例实现：
+
+```kotlin
+import co.candyhouse.sesame.ble.CHBleHost
+import co.candyhouse.sesame.ble.CHRegistrationResult
+import co.candyhouse.sesame.utils.CHResult
+import co.candyhouse.sesame.utils.CHResultState
+
+class Backend : CHBleHost {
+    override fun isNetworkAvailable() = true
+    override fun shouldUploadHistory(deviceId: String) = false
+
+    override fun registerOs3(deviceId: String, productType: String, publicKey: String, onResponse: CHResult<Any>) =
+        onResponse(Result.success(CHResultState.CHResultStateNetworks(Unit)))
+
+    override fun signGuestKey(deviceId: String, token: String, secretKey: String, onResponse: CHResult<String>) =
+        onResponse(Result.failure(UnsupportedOperationException()))
+
+    override fun postOS3History(deviceID: String, hisHex: String, onResponse: CHResult<Any>) =
+        onResponse(Result.success(CHResultState.CHResultStateNetworks(Unit)))
+
+    override fun postSS2History(deviceID: String, hisHex: String, onResponse: CHResult<Any>) =
+        onResponse(Result.success(CHResultState.CHResultStateNetworks(Unit)))
+
+    override fun postBatteryData(deviceID: String, payloadString: String, onResponse: CHResult<Any>) =
+        onResponse(Result.failure(UnsupportedOperationException()))
+
+    override fun updateDeviceFirmwareVersion(deviceUUID: String, versionTag: String, onResponse: CHResult<Any>) =
+        onResponse(Result.success(CHResultState.CHResultStateNetworks(Unit)))
+
+    override fun registerOs2(deviceId: String, appKey: String, nonce: String, registrationKey: String, productType: String, onResponse: CHResult<CHRegistrationResult>) =
+        onResponse(Result.failure(UnsupportedOperationException()))
+}
+```
+
+| 方法 | 用途 | 没有后端时 |
+| --- | --- | --- |
+| `isNetworkAvailable` | 受限钥匙登录、历史上传前判断网络是否可用 | 返回 `true` |
+| `registerOs3` | OS3 设备注册前通知后端，回调成功后才继续注册。钥匙由 App 与设备在本地协商，不依赖后端返回的内容 | 回调成功 |
+| `signGuestKey` | 用受限钥匙登录时调用（SDK 把 `secretKey` 含 `000000` 的钥匙视为受限钥匙）。后端以设备的真实钥匙对 `token` 计算 AES-CMAC，返回十六进制字符串 | 回调失败 |
+| `shouldUploadHistory`、`postOS3History` | 前者返回 `true` 时，读到的历史交给 `postOS3History`；回调成功后 SDK 才从设备删除该条 | `shouldUploadHistory` 返回 `false` |
+| `postBatteryData` | 设备上报电量数据时调用。回调 `mapOf("batteryPercentage" to 百分比)` 后，SDK 写入设备的 `batteryPercentage` | 回调失败 |
+| `updateDeviceFirmwareVersion` | 读取到固件版本后上报 | 回调成功 |
+| `registerOs2`、`postSS2History` | OS2 设备的注册（需要服务器签名）与历史上传（OS2 不再维护） | 注册回调失败 |
+
 ### 4. 扫描、连接和注册
 
 通过扫描回调展示未注册设备；用户选定设备后连接，进入 `ReadyToRegister` 状态再注册。注册产生的钥匙由 `CHKeyPersistence` 保存。

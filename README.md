@@ -68,6 +68,51 @@ CHBleSupport.initialize(backend, keyStore, gatewayTenantId)
 CHBleManager(applicationContext)
 ```
 
+SDK 自体はクラウドに接続しません。バックエンドが関わる処理はすべて `CHBleHost` を通じてアプリに任されます。SesameApp の `BleBackend` はこれらを Bridge 経由で Biz に渡していますが、これは本アプリの実装であり、SDK の要件ではありません。Bluetooth だけで OS3 デバイスを使う場合、サーバーは不要で、次のように実装できます。
+
+```kotlin
+import co.candyhouse.sesame.ble.CHBleHost
+import co.candyhouse.sesame.ble.CHRegistrationResult
+import co.candyhouse.sesame.utils.CHResult
+import co.candyhouse.sesame.utils.CHResultState
+
+class Backend : CHBleHost {
+    override fun isNetworkAvailable() = true
+    override fun shouldUploadHistory(deviceId: String) = false
+
+    override fun registerOs3(deviceId: String, productType: String, publicKey: String, onResponse: CHResult<Any>) =
+        onResponse(Result.success(CHResultState.CHResultStateNetworks(Unit)))
+
+    override fun signGuestKey(deviceId: String, token: String, secretKey: String, onResponse: CHResult<String>) =
+        onResponse(Result.failure(UnsupportedOperationException()))
+
+    override fun postOS3History(deviceID: String, hisHex: String, onResponse: CHResult<Any>) =
+        onResponse(Result.success(CHResultState.CHResultStateNetworks(Unit)))
+
+    override fun postSS2History(deviceID: String, hisHex: String, onResponse: CHResult<Any>) =
+        onResponse(Result.success(CHResultState.CHResultStateNetworks(Unit)))
+
+    override fun postBatteryData(deviceID: String, payloadString: String, onResponse: CHResult<Any>) =
+        onResponse(Result.failure(UnsupportedOperationException()))
+
+    override fun updateDeviceFirmwareVersion(deviceUUID: String, versionTag: String, onResponse: CHResult<Any>) =
+        onResponse(Result.success(CHResultState.CHResultStateNetworks(Unit)))
+
+    override fun registerOs2(deviceId: String, appKey: String, nonce: String, registrationKey: String, productType: String, onResponse: CHResult<CHRegistrationResult>) =
+        onResponse(Result.failure(UnsupportedOperationException()))
+}
+```
+
+| メソッド | 用途 | バックエンドがない場合 |
+| --- | --- | --- |
+| `isNetworkAvailable` | 制限付き鍵でのログインや履歴アップロードの前に、ネットワークが使えるかを判定します | `true` を返す |
+| `registerOs3` | OS3 デバイスの登録前にバックエンドへ通知し、成功が返ってから登録を続けます。鍵はアプリとデバイスの間でローカルに決まり、バックエンドの応答内容には依存しません | 成功を返す |
+| `signGuestKey` | 制限付き鍵でログインするときに呼ばれます（SDK は `secretKey` に `000000` を含む鍵を制限付き鍵として扱います）。バックエンドはデバイスの本来の鍵で `token` の AES-CMAC を計算し、16 進文字列で返します | 失敗を返す |
+| `shouldUploadHistory`、`postOS3History` | 前者が `true` を返すと、読み出した履歴が `postOS3History` に渡されます。成功が返ってから SDK がデバイス上のその履歴を削除します | `shouldUploadHistory` で `false` を返す |
+| `postBatteryData` | デバイスが電池データを通知したときに呼ばれます。`mapOf("batteryPercentage" to パーセント値)` を返すと、SDK がデバイスの `batteryPercentage` に反映します | 失敗を返す |
+| `updateDeviceFirmwareVersion` | ファームウェアのバージョンを読み取った後に報告します | 成功を返す |
+| `registerOs2`、`postSS2History` | OS2 デバイスの登録（サーバーの署名が必要）と履歴アップロードです（OS2 はメンテナンス対象外） | 登録は失敗を返す |
+
 ### 4. スキャン・接続・登録
 
 検出コールバックで未登録デバイスを表示します。ユーザーが選んだデバイスに接続し、`ReadyToRegister` になってから登録します。生成された鍵は `CHKeyPersistence` で保存します。

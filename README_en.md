@@ -68,6 +68,51 @@ CHBleSupport.initialize(backend, keyStore, gatewayTenantId)
 CHBleManager(applicationContext)
 ```
 
+The SDK itself never connects to the cloud. Every step that involves a backend is handed to your app through `CHBleHost`. SesameApp's `BleBackend` forwards them to Biz over the Bridge, which is how this app does it, not something the SDK requires. Using OS3 devices over Bluetooth only needs no server, and can be implemented like this:
+
+```kotlin
+import co.candyhouse.sesame.ble.CHBleHost
+import co.candyhouse.sesame.ble.CHRegistrationResult
+import co.candyhouse.sesame.utils.CHResult
+import co.candyhouse.sesame.utils.CHResultState
+
+class Backend : CHBleHost {
+    override fun isNetworkAvailable() = true
+    override fun shouldUploadHistory(deviceId: String) = false
+
+    override fun registerOs3(deviceId: String, productType: String, publicKey: String, onResponse: CHResult<Any>) =
+        onResponse(Result.success(CHResultState.CHResultStateNetworks(Unit)))
+
+    override fun signGuestKey(deviceId: String, token: String, secretKey: String, onResponse: CHResult<String>) =
+        onResponse(Result.failure(UnsupportedOperationException()))
+
+    override fun postOS3History(deviceID: String, hisHex: String, onResponse: CHResult<Any>) =
+        onResponse(Result.success(CHResultState.CHResultStateNetworks(Unit)))
+
+    override fun postSS2History(deviceID: String, hisHex: String, onResponse: CHResult<Any>) =
+        onResponse(Result.success(CHResultState.CHResultStateNetworks(Unit)))
+
+    override fun postBatteryData(deviceID: String, payloadString: String, onResponse: CHResult<Any>) =
+        onResponse(Result.failure(UnsupportedOperationException()))
+
+    override fun updateDeviceFirmwareVersion(deviceUUID: String, versionTag: String, onResponse: CHResult<Any>) =
+        onResponse(Result.success(CHResultState.CHResultStateNetworks(Unit)))
+
+    override fun registerOs2(deviceId: String, appKey: String, nonce: String, registrationKey: String, productType: String, onResponse: CHResult<CHRegistrationResult>) =
+        onResponse(Result.failure(UnsupportedOperationException()))
+}
+```
+
+| Method | Purpose | Without a backend |
+| --- | --- | --- |
+| `isNetworkAvailable` | Checked before logging in with a restricted key and before uploading history | Return `true` |
+| `registerOs3` | Notifies the backend before an OS3 device is registered; registration continues once it reports success. The key is agreed locally between the app and the device and does not depend on what the backend returns | Report success |
+| `signGuestKey` | Called when logging in with a restricted key (the SDK treats a key whose `secretKey` contains `000000` as restricted). The backend computes AES-CMAC of `token` with the device's real key and returns it as a hex string | Report failure |
+| `shouldUploadHistory`, `postOS3History` | When the former returns `true`, each history record read from the device is passed to `postOS3History`; the SDK deletes the record from the device only after success is reported | Return `false` from `shouldUploadHistory` |
+| `postBatteryData` | Called when the device reports battery data. Report `mapOf("batteryPercentage" to percentage)` and the SDK stores it in the device's `batteryPercentage` | Report failure |
+| `updateDeviceFirmwareVersion` | Reports the firmware version after it is read | Report success |
+| `registerOs2`, `postSS2History` | Registration (needs a server signature) and history upload for OS2 devices (OS2 is no longer maintained) | Report failure for registration |
+
 ### 4. Discover, connect and register
 
 Display unregistered devices from the discovery callback. Connect to the device selected by the user and register after it reaches `ReadyToRegister`. Registration keys are saved through `CHKeyPersistence`.
