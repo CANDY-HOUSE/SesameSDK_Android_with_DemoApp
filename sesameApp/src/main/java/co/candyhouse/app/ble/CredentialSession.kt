@@ -149,7 +149,7 @@ internal class CredentialSession(
         channel.batchAdd(data, { current, total -> update { if (importing) importProgress = current * 100 / total } }) { result ->
             update {
                 importing = false
-                importError = result.exceptionOrNull()?.let { it.message ?: it.javaClass.simpleName }
+                importError = result.reason
                 if (result.isSuccess) importProgress = 100
                 importRevision++
             }

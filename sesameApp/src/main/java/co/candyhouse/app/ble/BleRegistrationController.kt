@@ -118,7 +118,7 @@ class BleRegistrationController(
                         device.setHistoryTag(historyTag()) { }
                         if (device is CHSesame2) device.configureLockPosition(0, 90) { }
                         if (registering === device) finish(true, null)
-                    }.onFailure { if (registering === device) finish(false, "Registration failed") }
+                    }.onFailure { if (registering === device) finish(false, result.reason) }
                 }
             }
         }
@@ -130,7 +130,7 @@ class BleRegistrationController(
         timeout = scope.launch { delay(60000.milliseconds); finish(false, "Registration timed out; check the device list before retrying") }
         attempt()
         if (!started) device.connect { result ->
-            scope.launch(Dispatchers.Main) { if (result.isFailure) finish(false, "Bluetooth connection failed") else attempt() }
+            scope.launch(Dispatchers.Main) { if (result.isFailure) finish(false, result.reason) else attempt() }
         }
     }
 

@@ -28,8 +28,8 @@ object InternalTest {
             }, null)
 
             "run" -> when (val device = ble.device(json.getString("deviceUUID"))) {
-                is CHSesame5 -> device.toggle(historytag = ble.historyTag()) { reply(it.isSuccess, null, if (it.isFailure) "Bluetooth command failed" else null) }
-                is CHSesameBot2 -> device.click(historytag = ble.historyTag()) { reply(it.isSuccess, null, if (it.isFailure) "Bluetooth command failed" else null) }
+                is CHSesame5 -> device.toggle(historytag = ble.historyTag()) { reply(it.isSuccess, null, it.reason) }
+                is CHSesameBot2 -> device.click(historytag = ble.historyTag()) { reply(it.isSuccess, null, it.reason) }
                 else -> reply(false, null, "Unsupported device")
             }
 

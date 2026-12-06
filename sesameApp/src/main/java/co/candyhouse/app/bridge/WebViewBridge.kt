@@ -52,7 +52,7 @@ class WebViewBridge(
                 if (json.optString("action") == "home.cloudResponse") {
                     pending.remove(json.optString("requestId"))?.let { result ->
                         if (json.optBoolean("success")) result.complete(json.opt("data").takeUnless { it == JSONObject.NULL })
-                        else result.completeExceptionally(IllegalStateException("Cloud operation failed"))
+                        else result.completeExceptionally(IllegalStateException(json.optString("error")))
                     }
                     return
                 }

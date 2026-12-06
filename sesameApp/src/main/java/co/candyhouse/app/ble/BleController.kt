@@ -38,6 +38,9 @@ import org.json.JSONObject
 import java.nio.ByteBuffer
 import java.util.UUID
 
+// What a failed SDK call said, passed on to Biz as it is: the shell does not rephrase it. An error with no words still has its type.
+internal val Result<*>.reason: String? get() = exceptionOrNull()?.let { it.message?.ifEmpty { null } ?: it.javaClass.simpleName }
+
 /** BLE state and commands only; the web app owns lists, ordering and navigation. */
 class BleController(
     private val scope: CoroutineScope, private val backend: BleBackend,
@@ -331,10 +334,10 @@ class BleController(
         if (device.deviceStatus.value != CHDeviceLoginStatus.logined) {
             reply(false, "Bluetooth disconnected"); return
         }
-        val result: CHResult<CHEmpty> = { reply(it.isSuccess, if (it.isFailure) "Bluetooth command failed" else null) }
+        val result: CHResult<CHEmpty> = { reply(it.isSuccess, it.reason) }
         if (action == "home.scripts") {
             if (device is CHSesameBot2) device.getScriptNameList {
-                scope.launch { snapshot(); reply(it.isSuccess, if (it.isFailure) "Unable to read scripts" else null) }
+                scope.launch { snapshot(); reply(it.isSuccess, it.reason) }
             } else reply(false, "Unsupported device")
             return
         }

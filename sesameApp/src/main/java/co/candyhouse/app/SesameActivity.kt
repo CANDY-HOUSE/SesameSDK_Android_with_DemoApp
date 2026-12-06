@@ -448,7 +448,6 @@ class SesameActivity : ComponentActivity() {
         val permissions = disclosedBlePermissions ?: return
         disclosedBlePermissions = null
         if (accepted) requestPermissions(permissions, RequestCode.BLE_PERMISSIONS)
-        else emit("error", "Permission denied")
     }
 
     private var saveMediaGrant: CompletableDeferred<Boolean>? = null
@@ -476,8 +475,10 @@ class SesameActivity : ComponentActivity() {
                 promptedBle = false; return
             }
         }
-        if (results.isEmpty() || results.any { it != PackageManager.PERMISSION_GRANTED }) {
-            emit("error", "Permission denied"); return
+        // The shell writes no sentence of its own: Biz gets the permissions the system refused, under the system's names.
+        val denied = permissions.filterIndexed { index, _ -> results.getOrNull(index) != PackageManager.PERMISSION_GRANTED }
+        if (denied.isNotEmpty()) {
+            emit("permissionDenied", denied.joinToString()); return
         }
         if (requestCode == RequestCode.BLE_PERMISSIONS) requestBle()
     }
