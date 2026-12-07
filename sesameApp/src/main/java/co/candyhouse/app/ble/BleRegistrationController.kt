@@ -129,7 +129,7 @@ class BleRegistrationController(
         }
         timeout = scope.launch { delay(60000.milliseconds); finish(false, "Registration timed out; check the device list before retrying") }
         attempt()
-        if (!started) device.connect { result ->
+        if (!started && device.deviceStatus !in connectedStatuses) device.connect { result ->
             scope.launch(Dispatchers.Main) { if (result.isFailure) finish(false, result.reason) else attempt() }
         }
     }
