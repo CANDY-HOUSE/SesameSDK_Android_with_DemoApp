@@ -132,14 +132,17 @@ class SesameConnectedDeviceService : Service() {
 
     private fun refresh() {
         val devices = app.ble.allDevices()
+        val now = System.currentTimeMillis()
         devices.filter {
-            app.devicePreferences.enabled("nohand", it.deviceId.toString()) && app.devicePreferences.enabled(
-                "nohandg",
-                it.deviceId.toString()
-            ) && it.deviceStatus.value == CHDeviceLoginStatus.logined && it.rssi != null
+            app.devicePreferences.enabled("nohand", it.deviceId.toString()) && app.devicePreferences.enabled("nohandg", it.deviceId.toString())
         }.forEach { device ->
-            val id = device.deviceId.toString(); app.devicePreferences.setEnabled("nohandg", id, false)
-            if (device.deviceStatus != CHDeviceStatus.Unlocked) scope.launch { command(id, "unlock") }
+            val id = device.deviceId.toString()
+            val enteredAt = app.devicePreferences.enteredAt(id)
+            val expired = enteredAt != 0L && now - enteredAt > ARMED_AFTER_ENTER_MS
+            val ready = device.deviceStatus.value == CHDeviceLoginStatus.logined && device.rssi != null
+            if (!expired && !ready) return@forEach
+            app.devicePreferences.setEnabled("nohandg", id, false)
+            if (!expired && device.deviceStatus != CHDeviceStatus.Unlocked) scope.launch { command(id, "unlock") }
         }
         if (updates?.isActive == true) return
         updates = scope.launch {
@@ -266,6 +269,7 @@ class SesameConnectedDeviceService : Service() {
         private const val SERVICE_CHANNEL = "SesameConnectedDeviceChannel"
         private const val SERVICE_ID = 9011
         private const val ALL_ID = 9012
+        private const val ARMED_AFTER_ENTER_MS = 600_000L
         var live: SesameConnectedDeviceService? = null; private set
         fun sync(context: Context) {
             val app = context.applicationContext as SesameApp

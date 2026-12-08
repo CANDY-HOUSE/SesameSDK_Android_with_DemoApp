@@ -43,7 +43,7 @@ object AutoUnlockGeofenceManager {
             val data = app.devicePreferences.snapshot(id)
             val lat = data.getDouble("latitude");
             val lng = data.getDouble("longitude")
-            // ENTER is unused by the receiver but required: with EXIT only, Play services keeps the fence OUTSIDE and later exits never fire.
+            // ENTER is also required for later exits: with EXIT only, Play services keeps the fence OUTSIDE and they never fire.
             if (lat == 0.0 && lng == 0.0) null else Geofence.Builder().setRequestId(id)
                 .setCircularRegion(lat, lng, data.getDouble("radius").toFloat()).setExpirationDuration(Geofence.NEVER_EXPIRE)
                 .setTransitionTypes(Geofence.GEOFENCE_TRANSITION_ENTER or Geofence.GEOFENCE_TRANSITION_EXIT).build()
@@ -63,9 +63,18 @@ object AutoUnlockGeofenceManager {
 class AutoUnlockGeofenceReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val event = GeofencingEvent.fromIntent(intent) ?: return
-        if (event.hasError() || event.geofenceTransition != Geofence.GEOFENCE_TRANSITION_EXIT) return
+        val transition = event.geofenceTransition
+        if (event.hasError() || (transition != Geofence.GEOFENCE_TRANSITION_EXIT && transition != Geofence.GEOFENCE_TRANSITION_ENTER)) return
         val app = context.applicationContext as SesameApp
-        event.triggeringGeofences.orEmpty().forEach { if (app.devicePreferences.enabled("nohand", it.requestId)) app.devicePreferences.setEnabled("nohandg", it.requestId, true) }
+        event.triggeringGeofences.orEmpty().forEach {
+            if (!app.devicePreferences.enabled("nohand", it.requestId)) return@forEach
+            if (transition == Geofence.GEOFENCE_TRANSITION_EXIT) {
+                app.devicePreferences.setEnabled("nohandg", it.requestId, true)
+                app.devicePreferences.setEnteredAt(it.requestId, 0L)
+            } else if (app.devicePreferences.enabled("nohandg", it.requestId)) {
+                app.devicePreferences.setEnteredAt(it.requestId, System.currentTimeMillis())
+            }
+        }
         val pending = goAsync()
         app.runtimeScope.launch {
             try {

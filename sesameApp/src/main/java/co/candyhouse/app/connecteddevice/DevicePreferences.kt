@@ -14,6 +14,11 @@ class DevicePreferences(private val context: Context) {
         prefs.edit().putBoolean(prefix + id(uuid), value).apply()
     }
 
+    fun enteredAt(uuid: String) = prefs.getLong("nohande" + id(uuid), 0L)
+    fun setEnteredAt(uuid: String, value: Long) {
+        prefs.edit().putLong("nohande" + id(uuid), value).apply()
+    }
+
     fun nfc(uuid: String) = prefs.getString("nfc" + id(uuid), "") ?: ""
     fun setNfc(uuid: String, value: String?) {
         prefs.edit().putString("nfc" + id(uuid), value).apply()
@@ -49,6 +54,7 @@ class DevicePreferences(private val context: Context) {
             "wid",
             "nohand",
             "nohandg",
+            "nohande",
             "nfc",
             "getNOHandLeft",
             "getNOHandRight",
