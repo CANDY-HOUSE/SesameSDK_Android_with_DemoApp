@@ -18,6 +18,7 @@ import co.candyhouse.app.connecteddevice.AutoUnlockSettings
 import co.candyhouse.app.connecteddevice.SesameConnectedDeviceService
 import co.candyhouse.app.data.KeyHandoff
 import co.candyhouse.app.data.auth.LegacySession
+import co.candyhouse.app.data.auth.RestoreKey
 import co.candyhouse.app.media.MediaSaver
 import co.candyhouse.app.ui.AppAppearance
 import co.candyhouse.app.ui.AppRoute
@@ -84,7 +85,7 @@ class NativeRequestHandler(
                             .put("signedIn", token != null)
                             .put("language", language())
                             .put("guestIdentityId", LegacySession.guestIdentityId())
-                            .put("capabilities", JSONArray(CAPABILITIES))
+                            .put("capabilities", JSONArray(if (RestoreKey.supported(context)) CAPABILITIES + "restoreKey" else CAPABILITIES))
                     )
                 }
 
@@ -223,11 +224,13 @@ class NativeRequestHandler(
 
                 "home.saveMedia" -> reply(true, media.handle(json))
 
+                "home.restoreKey" -> reply(true, RestoreKey.handle(context, json))
+
                 else -> reply(false, error = "This native capability is not available in this version")
             }
         }.onFailure {
             if (it is CancellationException) throw it
-            reply(false, null, if (it is MediaSaver.PermissionDenied) it.message else "Native request failed; retry when connected")
+            reply(false, null, if (it is MediaSaver.PermissionDenied || it is RestoreKey.Failure) it.message else "Native request failed; retry when connected")
         }
     }
 
