@@ -111,7 +111,7 @@ class Backend : CHBleHost {
 | `shouldUploadHistory`、`postOS3History` | 前者返回 `true` 时，读到的历史交给 `postOS3History`；回调成功后 SDK 才从设备删除该条 | `shouldUploadHistory` 返回 `false` |
 | `postBatteryData` | 设备上报电量数据时调用。回调 `mapOf("batteryPercentage" to 百分比)` 后，SDK 写入设备的 `batteryPercentage` | 回调失败 |
 | `updateDeviceFirmwareVersion` | 读取到固件版本后上报 | 回调成功 |
-| `registerOs2`、`postSS2History` | OS2 设备的注册（需要服务器签名）与历史上传（OS2 不再维护） | 注册回调失败 |
+| `registerOs2`、`postSS2History` | OS2 设备的注册（需要服务器签名）与历史上传（OS2 只修复已发现的问题，不新增功能） | 注册回调失败 |
 
 ### 4. 扫描、连接和注册
 
@@ -212,7 +212,7 @@ flowchart TB
 | `CHSesameBiometricDeviceImpl` | Open Sensor 1/2、Remote、Remote Nano、Sesame Touch 1/1 Pro/2/2 Pro、Sesame Face 1/1 Pro/1 AI/1 Pro AI/2/2 Pro/2 AI/2 Pro AI/3 |
 | `CHHub3Device` | Hub 3、Hub 3 Pro |
 
-> 不再维护：Sesame 3（`SS2`）、WiFi Module 2（`WM2`）、Sesame Bot 1、Sesame Bike 1、Sesame 4（`SS4`）。这些历史型号仍保留在 `CHProductModel` 和对应实现中；它们未列入上方 OS3 产品表。
+> 只修复已发现的问题、不新增功能：Sesame 3（`SS2`）、WiFi Module 2（`WM2`）、Sesame Bot 1、Sesame Bike 1、Sesame 4（`SS4`）。这些历史型号仍保留在 `CHProductModel` 和对应实现中；它们未列入上方 OS3 产品表。
 
 ### 生物识别能力
 

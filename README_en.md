@@ -111,7 +111,7 @@ class Backend : CHBleHost {
 | `shouldUploadHistory`, `postOS3History` | When the former returns `true`, each history record read from the device is passed to `postOS3History`; the SDK deletes the record from the device only after success is reported | Return `false` from `shouldUploadHistory` |
 | `postBatteryData` | Called when the device reports battery data. Report `mapOf("batteryPercentage" to percentage)` and the SDK stores it in the device's `batteryPercentage` | Report failure |
 | `updateDeviceFirmwareVersion` | Reports the firmware version after it is read | Report success |
-| `registerOs2`, `postSS2History` | Registration (needs a server signature) and history upload for OS2 devices (OS2 is no longer maintained) | Report failure for registration |
+| `registerOs2`, `postSS2History` | Registration (needs a server signature) and history upload for OS2 devices (OS2 receives fixes for known bugs only, no new features) | Report failure for registration |
 
 ### 4. Discover, connect and register
 
@@ -212,7 +212,7 @@ The supported product range is defined by `CHProductModel` and grouped below by 
 | `CHSesameBiometricDeviceImpl` | Open Sensor 1/2, Remote, Remote Nano, Sesame Touch 1/1 Pro/2/2 Pro, Sesame Face 1/1 Pro/1 AI/1 Pro AI/2/2 Pro/2 AI/2 Pro AI/3 |
 | `CHHub3Device` | Hub 3, Hub 3 Pro |
 
-> No longer maintained: Sesame 3 (`SS2`), WiFi Module 2 (`WM2`), Sesame Bot 1, Sesame Bike 1, and Sesame 4 (`SS4`). These legacy models remain in `CHProductModel` with their implementations; they are not listed in the OS3 table above.
+> Known-bug fixes only, no new features: Sesame 3 (`SS2`), WiFi Module 2 (`WM2`), Sesame Bot 1, Sesame Bike 1, and Sesame 4 (`SS4`). These legacy models remain in `CHProductModel` with their implementations; they are not listed in the OS3 table above.
 
 ### Biometric capabilities
 
