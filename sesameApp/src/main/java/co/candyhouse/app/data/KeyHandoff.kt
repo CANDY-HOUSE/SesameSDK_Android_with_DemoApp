@@ -12,12 +12,12 @@ import org.json.JSONObject
 class KeyHandoff(context: Context) {
     private val preferences = context.getSharedPreferences("key_handoff", 0)
     private val legacy = context.getSharedPreferences("${context.packageName}_preferences", 0)
-    suspend fun initialize(hasLegacyUser: Boolean) {
+    suspend fun initialize() {
         if (preferences.getBoolean("initialized", false)) return
         val keys = all()
         preferences.edit {
             putBoolean("initialized", true)
-                .putStringSet("pending", if (hasLegacyUser) emptySet() else keys.map { it.deviceUUID.lowercase() }.toSet())
+                .putStringSet("pending", keys.map { it.deviceUUID.lowercase() }.toSet())
         }
     }
 

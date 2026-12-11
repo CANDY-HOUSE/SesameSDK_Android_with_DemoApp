@@ -234,11 +234,9 @@ flowchart TB
 プロジェクト共通設定は `app.properties` に保持し、ルートの `build.gradle.kts` で読み込み、プライベートリポジトリで管理します。`local.properties` は `sdk.dir` など開発者のローカル設定専用とし、Git にコミットしません。Firebase 設定は `sesameApp/google-services.json` です。
 
 ```properties
-aws.cognito.identityPoolId=<YOUR_IDENTITY_POOL_ID>
-aws.cognito.userPoolId=<YOUR_USER_POOL_ID>
-aws.cognito.appClientId=<YOUR_APP_CLIENT_ID>
 candyhouse.sesame.web.dev=http://localhost:3000
 candyhouse.sesame.web.prod=https://biz.candyhouse.co
+candyhouse.sesame.gatewayTenantId=<YOUR_GATEWAY_TENANT_ID>
 ```
 
 Debug のページ URL は `candyhouse.sesame.web.dev`、Release/CI は `candyhouse.sesame.web.prod` で指定します。Android のブランチ名とは独立して、Biz のステージング環境または本番環境を選択できます。Biz のステージングブランチは個別に配信でき、本番 URL は `https://biz.candyhouse.co` です。APP のページ URL を変更した場合は Android を再ビルドします。
@@ -277,7 +275,7 @@ flowchart TB
   Backend --> Biz[Biz WebSocket runtime]
 ```
 
-Amplify Auth は旧ログインの引き継ぎ、core-kotlin は現在の suspend API 用です。Amplify API プラグインはありません。バックグラウンド WebView も Biz のクラウド接続を利用し、NFC・通知・自動解錠・ファームウェア転送は各ネイティブ機能が担当します。ヘッダー・メニュー・QR スキャン画面・内部テストは Biz が描画し、Android はカメラと写真選択の権限のみを提供します。
+バックグラウンド WebView も Biz のクラウド接続を利用し、NFC・通知・自動解錠・ファームウェア転送は各ネイティブ機能が担当します。ヘッダー・メニュー・QR スキャン画面・内部テストは Biz が描画し、Android はカメラと写真選択の権限のみを提供します。
 
 ## 起動とオフライン
 
@@ -294,4 +292,4 @@ flowchart LR
 - APK に Biz の画面は同梱しません。初回インストール・ドメイン変更・WebView データ削除後は一度オンラインで起動が必要で、以降のオフライン時は Service Worker のキャッシュを使います（OS により削除される場合があります）。
 - オフライン一覧はローカル DB から取得し、`offlineDevices` は鍵を返しません。登録・鍵の同期／共有・制限付き鍵の署名では信頼された Bridge 経由で鍵情報を渡し、通信が必要です。
 - 鍵はネイティブの Room（`word_database`）に保存し、WebView ストレージには置きません。
-- 上書き更新（同じ applicationId・互換署名）ではデータを引き継ぎます。LegacySession が旧ログインを、KeyHandoff がゲスト鍵の同期を担当します。
+- 上書き更新（同じ applicationId・互換署名）ではデータを引き継ぎます。旧ネイティブ版のログインは引き継がれず再ログインが必要で、端末内の鍵は KeyHandoff が同期します。

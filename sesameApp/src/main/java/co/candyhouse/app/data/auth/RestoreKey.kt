@@ -26,7 +26,7 @@ object RestoreKey {
     private const val MIN_PLAY_SERVICES = 242200000
 
     fun supported(context: Context) = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P &&
-        GoogleApiAvailabilityLight.getInstance().isGooglePlayServicesAvailable(context, MIN_PLAY_SERVICES) == ConnectionResult.SUCCESS
+            GoogleApiAvailabilityLight.getInstance().isGooglePlayServicesAvailable(context, MIN_PLAY_SERVICES) == ConnectionResult.SUCCESS
 
     class Failure(reason: String) : Exception(reason)
 

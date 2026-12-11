@@ -17,11 +17,11 @@ import co.candyhouse.app.connecteddevice.AutoUnlockGeofenceManager
 import co.candyhouse.app.connecteddevice.AutoUnlockSettings
 import co.candyhouse.app.connecteddevice.SesameConnectedDeviceService
 import co.candyhouse.app.data.KeyHandoff
-import co.candyhouse.app.data.auth.LegacySession
 import co.candyhouse.app.data.auth.RestoreKey
 import co.candyhouse.app.media.MediaSaver
 import co.candyhouse.app.ui.AppAppearance
 import co.candyhouse.app.ui.AppRoute
+import co.candyhouse.app.util.AppIdentity
 import co.candyhouse.app.util.toKeyJson
 import co.candyhouse.sesame.utils.L
 import kotlinx.coroutines.CancellationException
@@ -78,13 +78,12 @@ class NativeRequestHandler(
                 )
 
                 "home.session" -> {
-                    val token = LegacySession.token()
-                    keyHandoff.initialize(token != null || LegacySession.retired())
+                    keyHandoff.initialize()
                     reply(
-                        true, JSONObject().put("token", token ?: JSONObject.NULL)
-                            .put("signedIn", token != null)
+                        true, JSONObject().put("token", JSONObject.NULL)
+                            .put("signedIn", false)
                             .put("language", language())
-                            .put("guestIdentityId", LegacySession.guestIdentityId())
+                            .put("guestIdentityId", AppIdentity.get(context))
                             .put("capabilities", JSONArray(if (RestoreKey.supported(context)) CAPABILITIES + "restoreKey" else CAPABILITIES))
                     )
                 }
@@ -93,7 +92,7 @@ class NativeRequestHandler(
                     keyHandoff.clearSavedScope()
                     // Drain the previous account's BLE list before acknowledging the switch.
                     ble.accept(JSONArray(), null).join()
-                    LegacySession.retire(); reply(true)
+                    reply(true)
                 }
 
                 "home.devices" -> {

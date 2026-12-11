@@ -234,11 +234,9 @@ flowchart TB
 项目共用配置保留在 `app.properties`，由根目录 `build.gradle.kts` 读取，并随私有仓库管理。`local.properties` 仅用于 `sdk.dir` 等开发者本机配置，不提交 Git。Firebase 文件为 `sesameApp/google-services.json`，使用自己的项目配置。
 
 ```properties
-aws.cognito.identityPoolId=<YOUR_IDENTITY_POOL_ID>
-aws.cognito.userPoolId=<YOUR_USER_POOL_ID>
-aws.cognito.appClientId=<YOUR_APP_CLIENT_ID>
 candyhouse.sesame.web.dev=http://localhost:3000
 candyhouse.sesame.web.prod=https://biz.candyhouse.co
+candyhouse.sesame.gatewayTenantId=<YOUR_GATEWAY_TENANT_ID>
 ```
 
 Debug 页面地址由 `candyhouse.sesame.web.dev` 指定；Release/CI 页面地址由 `candyhouse.sesame.web.prod` 指定。APP 通过这些配置选择 Biz 预发或正式环境，与 Android 的分支名称无关。Biz 预发分支可独立发布；正式环境地址为 `https://biz.candyhouse.co`。修改 APP 页面地址后重新构建 Android。
@@ -277,7 +275,7 @@ flowchart TB
   Backend --> Biz[Biz WebSocket runtime]
 ```
 
-Amplify Auth 保留用于旧登录会话衔接；core-kotlin 提供当前挂起 API。没有 Amplify API 插件。背景 WebView 复用 Biz 云端连接；NFC、通知、自动开锁与固件传输由各原生能力组件承接。顶栏、菜单、扫码页面和内测页由 Biz 绘制，Android 只提供摄像头与图片选择的系统授权。
+背景 WebView 复用 Biz 云端连接；NFC、通知、自动开锁与固件传输由各原生能力组件承接。顶栏、菜单、扫码页面和内测页由 Biz 绘制，Android 只提供摄像头与图片选择的系统授权。
 
 ## 启动与离线
 
@@ -294,4 +292,4 @@ flowchart LR
 - APK 不内置 Biz 页面：首次安装、切换域名或清除 WebView 数据后需联网加载一次；之后断网使用 Service Worker 缓存的页面（可能被系统清理）。
 - 离线列表读取本地数据库，`offlineDevices` 不返回钥匙；注册、钥匙同步／分享、受限钥匙签名仍经可信 Bridge 传递钥匙材料，并需要网络。
 - 钥匙保存在原生 Room（`word_database`），不放入 WebView 存储。
-- 覆盖安装（同 applicationId、兼容签名）保留数据；LegacySession 衔接旧登录，KeyHandoff 同步游客钥匙。
+- 覆盖安装（同 applicationId、兼容签名）保留数据；旧原生版的登录不衔接，需重新登录，本机钥匙由 KeyHandoff 同步。

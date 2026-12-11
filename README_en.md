@@ -234,11 +234,9 @@ Related APIs: `CHCardCapable`, `CHPassCodeCapable`, `CHFingerPrintCapable`, `CHP
 Keep shared project configuration in `app.properties`, loaded by the root `build.gradle.kts` and managed in the private repository. Use ignored `local.properties` only for developer-specific settings such as `sdk.dir`. Use your Firebase configuration in `sesameApp/google-services.json`.
 
 ```properties
-aws.cognito.identityPoolId=<YOUR_IDENTITY_POOL_ID>
-aws.cognito.userPoolId=<YOUR_USER_POOL_ID>
-aws.cognito.appClientId=<YOUR_APP_CLIENT_ID>
 candyhouse.sesame.web.dev=http://localhost:3000
 candyhouse.sesame.web.prod=https://biz.candyhouse.co
+candyhouse.sesame.gatewayTenantId=<YOUR_GATEWAY_TENANT_ID>
 ```
 
 `candyhouse.sesame.web.dev` selects the Debug page URL; `candyhouse.sesame.web.prod` selects the Release/CI page URL. These settings select the Biz staging or production environment independently of the Android branch name. The Biz staging branch can be deployed independently; production is `https://biz.candyhouse.co`. Rebuild Android after changing its page URL.
@@ -277,7 +275,7 @@ flowchart TB
   Backend --> Biz[Biz WebSocket runtime]
 ```
 
-Amplify Auth remains for legacy session handoff; core-kotlin supplies the suspend APIs currently used. There is no Amplify API plugin. The background WebView reuses Biz cloud transport; native components handle NFC, notifications, auto-unlock and firmware transfer. Biz draws the header, menu, QR scanner page and internal test page; Android only grants camera and photo-picker access.
+The background WebView reuses Biz cloud transport; native components handle NFC, notifications, auto-unlock and firmware transfer. Biz draws the header, menu, QR scanner page and internal test page; Android only grants camera and photo-picker access.
 
 ## Startup and offline operation
 
@@ -294,4 +292,4 @@ flowchart LR
 - The APK contains no Biz pages. A first install, new origin or cleared WebView data needs one online start; later offline starts use the Service Worker cache, which the OS may evict.
 - The offline list reads the local database; `offlineDevices` returns no keys. Registration, key sync/sharing and restricted-key signing still pass key material through the trusted Bridge and need connectivity.
 - Keys live in native Room (`word_database`), not in WebView storage.
-- An in-place update (same applicationId, compatible signing) keeps the data; LegacySession bridges previous logins and KeyHandoff syncs guest keys.
+- An in-place update (same applicationId, compatible signing) keeps the data; a login from the previous native app is not carried over, so users sign in again, and KeyHandoff syncs the keys stored on the device.

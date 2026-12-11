@@ -45,10 +45,8 @@ android {
         versionCode = 910
         versionName = "3.0.266"
         buildConfigField("String", "GIT_HASH", "\"$gitHash\"")
-        // AWS Cognito 配置
-        buildConfigField("String", "AWS_IDENTITY_POOL_ID", "\"${rootExtra["aws.cognito.identityPoolId"]}\"")
-        buildConfigField("String", "AWS_USER_POOL_ID", "\"${rootExtra["aws.cognito.userPoolId"]}\"")
-        buildConfigField("String", "AWS_APP_CLIENT_ID", "\"${rootExtra["aws.cognito.appClientId"]}\"")
+        // WiFi Module 2 连 Wi-Fi 时写入的网关租户标识
+        buildConfigField("String", "GATEWAY_TENANT_ID", "\"${rootExtra["candyhouse.sesame.gatewayTenantId"]}\"")
     }
 
     buildTypes {
@@ -83,7 +81,6 @@ android {
     }
 
     compileOptions {
-        isCoreLibraryDesugaringEnabled = true
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
@@ -116,10 +113,6 @@ androidComponents {
 dependencies {
     implementation(project(":sesameSdk"))
 
-    coreLibraryDesugaring(libs.desugar.jdk.libs)
-    // Amplify 仅用于衔接旧版原生 App 的登录会话（LegacySession）；待旧版用户基本升级到 Web App 后，可连同下方 core-kotlin 一并移除
-    implementation(libs.amplify.aws.auth.cognito)
-    implementation(libs.amplify.core.kotlin)
     implementation(libs.androidx.activity)
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)

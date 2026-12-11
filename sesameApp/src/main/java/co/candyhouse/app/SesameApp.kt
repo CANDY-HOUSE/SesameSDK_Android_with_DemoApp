@@ -5,7 +5,6 @@ import co.candyhouse.app.ble.BleController
 import co.candyhouse.app.connecteddevice.BackgroundWebRuntime
 import co.candyhouse.app.connecteddevice.DevicePreferences
 import co.candyhouse.app.data.BleBackend
-import co.candyhouse.app.data.auth.LegacySession
 import co.candyhouse.app.data.local.DeviceKeyDatabase
 import co.candyhouse.app.push.TopicSubscriptionManager
 import co.candyhouse.sesame.ble.CHBleManager
@@ -41,10 +40,9 @@ class SesameApp : Application() {
             isCrashlyticsCollectionEnabled = !BuildConfig.DEBUG
             if (BuildConfig.DEBUG) deleteUnsentReports()
         }
-        LegacySession.initialize(this)
         DeviceKeyDatabase.context = this
         bleBackend = BleBackend(this)
-        CHBleSupport.initialize(bleBackend, DeviceKeyDatabase.Keys, BuildConfig.AWS_IDENTITY_POOL_ID)
+        CHBleSupport.initialize(bleBackend, DeviceKeyDatabase.Keys, BuildConfig.GATEWAY_TENANT_ID)
         CHBleManager(this)
         subscriptionManager = TopicSubscriptionManager(this)
     }
