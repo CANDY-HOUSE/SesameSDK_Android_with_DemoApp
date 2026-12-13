@@ -2,11 +2,11 @@
 
 # SesameOS3 Android
 
-[日本語](README.md) | [简体中文](README_zh-CN.md) | [English](README_en.md)
+[日本語](README.md) | [简体中文](README_zh-CN.md) | English
 
-Android Web App host and standalone Sesame BLE SDK. [Biz3](https://github.com/CANDY-HOUSE/biz.candyhouse.co) owns pages, accounts and cloud business logic; Android supplies WebView, Bluetooth and platform capabilities.
+An open-source project containing the Android Web App host and the Kotlin-based Sesame SDK. Pages, accounts and cloud business logic live in [Biz3](https://github.com/CANDY-HOUSE/biz.candyhouse.co); the WebView, Bluetooth and OS features live in Android (the same architecture as the iOS Web App).
 
-**Biz owns business logic, Android provides native capabilities, and Bridge handles communication.**
+**Biz owns business logic, Android owns native capabilities, and the Bridge owns communication.**
 
 ```mermaid
 flowchart LR
@@ -19,7 +19,7 @@ flowchart LR
 
 Running the app requires [Biz](https://github.com/CANDY-HOUSE/biz.candyhouse.co) (the app loads this page at startup).
 
-## Public SDK integration
+## Integrating the SDK
 
 Integrate `sesameSdk` into your Android application for BLE discovery, connection, registration, device control and status callbacks. Biz and Web App integration are not required. Your application chooses its UI, accounts, backend and storage.
 
@@ -199,7 +199,7 @@ flowchart TB
     Gateway --> Hub[CHHub3 / CHHub3Device]
 ```
 
-### Supported products
+### Maintained products
 
 The supported product range is defined by `CHProductModel` and grouped below by the actual Device implementation.
 
@@ -231,7 +231,7 @@ Related APIs: `CHCardCapable`, `CHPassCodeCapable`, `CHFingerPrintCapable`, `CHP
 
 ## Internal development
 
-Keep shared project configuration in `app.properties`, loaded by the root `build.gradle.kts` and managed in the private repository. Use ignored `local.properties` only for developer-specific settings such as `sdk.dir`. Use your Firebase configuration in `sesameApp/google-services.json`. In the public repository these two files are placeholders: they build as is, and you replace them with your own values for real use. The Debug build has package name `co.candyhouse.sesame2.debug`, is shown as "Sesame Debug" and installs beside the release build, so this file needs both package names. The two apps share the phone's single Bluetooth connection to a device: stop the other one before testing Bluetooth (for example `adb shell am force-stop co.candyhouse.sesame2`).
+Keep shared project configuration in `app.properties`, loaded by the root `build.gradle.kts` and managed in the private repository. Use ignored `local.properties` only for developer-specific settings such as `sdk.dir`. Use your Firebase configuration in `sesameApp/google-services.json`. In the public repository these two files are public versions: they build as is, and you replace them with your own values for real use. The Debug build has package name `co.candyhouse.sesame2.debug`, is shown as "Sesame Debug" and installs beside the release build, so this file needs both package names. The two apps share the phone's single Bluetooth connection to a device: stop the other one before testing Bluetooth (for example `adb shell am force-stop co.candyhouse.sesame2`).
 
 ```properties
 candyhouse.sesame.web.dev=http://localhost:3000
@@ -255,7 +255,7 @@ yarn dev
 
 ```bash
 # Terminal 2: Android
-cd SesameOS3_Android
+cd <this repository>
 adb reverse tcp:3000 tcp:3000
 ./gradlew :sesameApp:assembleDebug
 ```

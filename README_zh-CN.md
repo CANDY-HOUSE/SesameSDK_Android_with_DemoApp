@@ -2,9 +2,9 @@
 
 # SesameOS3 Android
 
-[日本語](README.md) | [简体中文](README_zh-CN.md) | [English](README_en.md)
+[日本語](README.md) | 简体中文 | [English](README_en.md)
 
-Android Web App 宿主与独立 Sesame BLE SDK。页面、账号和云端业务由 [Biz3](https://github.com/CANDY-HOUSE/biz.candyhouse.co) 实现；Android 提供 WebView、蓝牙及系统能力。
+Android Web App 宿主与 Kotlin Sesame SDK 开源项目。页面、账号与云端业务由 [Biz3](https://github.com/CANDY-HOUSE/biz.candyhouse.co) 负责，WebView、蓝牙与系统能力由 Android 负责（与 iOS Web App 架构相同）。
 
 **Biz 负责业务逻辑，Android 负责原生能力，Bridge 负责通信。**
 
@@ -19,7 +19,7 @@ flowchart LR
 
 运行 App 需要 [Biz](https://github.com/CANDY-HOUSE/biz.candyhouse.co)（App 启动时加载该页面）。
 
-## 对外 SDK 接入
+## 接入 SDK
 
 将 `sesameSdk` 集成到自己的 Android 应用即可使用蓝牙扫描、连接、注册、设备控制和状态回调，无需接入 Biz 或 Web App。界面、账号、服务端和数据存储由接入方选择。
 
@@ -231,7 +231,7 @@ flowchart TB
 
 ## 内部开发
 
-项目共用配置保留在 `app.properties`，由根目录 `build.gradle.kts` 读取，并随私有仓库管理。`local.properties` 仅用于 `sdk.dir` 等开发者本机配置，不提交 Git。Firebase 文件为 `sesameApp/google-services.json`，使用自己的项目配置。公开仓库里的这两个文件是占位文件，可直接编译，实际使用时换成自己的值。Debug 包名为 `co.candyhouse.sesame2.debug`、显示为「Sesame Debug」，可与正式版装在同一台手机上，所以这个文件要同时登记两个包名。两个 APP 共用手机到设备的同一条蓝牙连接，测蓝牙前先停掉另一个（如 `adb shell am force-stop co.candyhouse.sesame2`）。
+项目共用配置保留在 `app.properties`，由根目录 `build.gradle.kts` 读取，并随私有仓库管理。`local.properties` 仅用于 `sdk.dir` 等开发者本机配置，不提交 Git。Firebase 文件为 `sesameApp/google-services.json`，使用自己的项目配置。公开仓库里的这两个文件是公开版文件，可直接编译，实际使用时换成自己的值。Debug 包名为 `co.candyhouse.sesame2.debug`、显示为「Sesame Debug」，可与正式版装在同一台手机上，所以这个文件要同时登记两个包名。两个 APP 共用手机到设备的同一条蓝牙连接，测蓝牙前先停掉另一个（如 `adb shell am force-stop co.candyhouse.sesame2`）。
 
 ```properties
 candyhouse.sesame.web.dev=http://localhost:3000
@@ -255,12 +255,12 @@ yarn dev
 
 ```bash
 # Terminal 2: Android
-cd SesameOS3_Android
+cd <本仓库>
 adb reverse tcp:3000 tcp:3000
 ./gradlew :sesameApp:assembleDebug
 ```
 
-## 职责分工
+## 职责划分
 
 Biz 实现业务规则、状态管理、页面交互和云端请求；Android 提供 WebView、BLE、权限、持久化及系统能力；Bridge 负责可信来源校验、请求／响应和事件通信，不承载业务逻辑。
 

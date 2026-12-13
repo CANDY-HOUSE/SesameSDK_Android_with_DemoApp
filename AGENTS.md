@@ -1,6 +1,6 @@
 # SesameOS3 Android
 
-Android Web APP 的原生壳和 Sesame BLE SDK。壳承载 WebView，只提供平台能力（BLE、NFC、推送、自动解锁、固件升级）；业务规则、页面和文案在 Biz。目录见 README 的「项目结构」，壳与 Bridge 的分工见「职责分工」。
+Android Web APP 的原生壳和 Sesame BLE SDK。壳承载 WebView，只提供平台能力（BLE、NFC、推送、自动解锁、固件升级）；业务规则、页面和文案在 Biz。目录见 README 的「项目结构」，壳与 Bridge 的分工见「职责划分」。
 
 ## 中心思想（来自 CEO Jerming）
 
@@ -21,7 +21,7 @@ Android Web APP 的原生壳和 Sesame BLE SDK。壳承载 WebView，只提供�
 
 ## 约定
 
-- 本仓库推送 master 后同步到公开仓库：新增含密钥或内部配置的文件时，同一提交中在 `.github/workflows/sync-to-public.yml` 加排除规则；公开仓库编译要用到它时，在 `public-overlay/` 的同一路径放占位文件，同步时覆盖过去；被排除的文件新增配置项或包名时，同一提交更新这份占位文件。
+- 本仓库推送 master 后同步到公开仓库：新增含密钥或内部配置的文件时，同一提交中在 `.github/workflows/sync-to-public.yml` 加排除规则；公开仓库编译或运行要用到它时，在 `public-overlay/` 的同一路径放公开版，同步时覆盖过去；被排除的文件新增配置项时，同一提交更新这份公开版。
 - 改动让 README 的内容不再成立时，同一次改动里更新，日、中、英三个版本一起改。
 
 ## 验证

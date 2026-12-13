@@ -2,9 +2,9 @@
 
 # SesameOS3 Android
 
-[日本語](README.md) | [简体中文](README_zh-CN.md) | [English](README_en.md)
+日本語 | [简体中文](README_zh-CN.md) | [English](README_en.md)
 
-Android Web App のホストと独立した Sesame BLE SDK です。画面・アカウント・クラウド業務は [Biz3](https://github.com/CANDY-HOUSE/biz.candyhouse.co)、WebView・Bluetooth・OS 機能は Android が担当します。
+Android Web App のホストと Kotlin 製 Sesame SDK を収録したオープンソースプロジェクトです。画面・アカウント・クラウド業務は [Biz3](https://github.com/CANDY-HOUSE/biz.candyhouse.co)、WebView・Bluetooth・OS 機能は Android が担当します（iOS Web App と同じ構成）。
 
 **Biz は業務ロジック、Android はネイティブ機能、Bridge は通信を担当します。**
 
@@ -19,7 +19,7 @@ flowchart LR
 
 App の実行には [Biz](https://github.com/CANDY-HOUSE/biz.candyhouse.co) が必要です（App は起動時にこのページを読み込みます）。
 
-## 公開 SDK の導入
+## SDK の導入
 
 `sesameSdk` を Android アプリに組み込むことで、BLE スキャン・接続・登録・デバイス操作・状態通知を利用できます。Biz や Web App の導入は不要です。画面、アカウント、バックエンド、保存方式は導入側で選択します。
 
@@ -199,7 +199,7 @@ flowchart TB
     Gateway --> Hub[CHHub3 / CHHub3Device]
 ```
 
-### 対応製品
+### メンテナンス対象製品
 
 対応範囲は `CHProductModel` を基準とし、実際の Device 実装ごとに分類しています。
 
@@ -214,7 +214,7 @@ flowchart TB
 
 > 既知の不具合の修正のみ・新機能の追加なし：Sesame 3（`SS2`）、WiFi Module 2（`WM2`）、Sesame Bot 1、Sesame Bike 1、Sesame 4（`SS4`）。これらの旧モデルは `CHProductModel` と各実装に残っています。上記の OS3 製品表には含めていません。
 
-### 生体認証機能
+### 生体認証 Capability
 
 `CHSesameBiometricDeviceImpl` は製品 Profile に応じて機能を組み合わせます。
 
@@ -231,7 +231,7 @@ flowchart TB
 
 ## 内部開発
 
-プロジェクト共通設定は `app.properties` に保持し、ルートの `build.gradle.kts` で読み込み、プライベートリポジトリで管理します。`local.properties` は `sdk.dir` など開発者のローカル設定専用とし、Git にコミットしません。Firebase 設定は `sesameApp/google-services.json` で、自分のプロジェクトの設定を使用します。公開リポジトリにあるこの 2 つのファイルはプレースホルダーで、そのままビルドできます。実際に使用する際は自分の値に置き換えます。Debug のパッケージ名は `co.candyhouse.sesame2.debug`、表示名は「Sesame Debug」で、正式版と同じ端末に共存できるため、このファイルには両方のパッケージ名を登録します。2 つの APP は端末からデバイスへの Bluetooth 接続を共有するので、Bluetooth を確認する前にもう一方を停止します（例：`adb shell am force-stop co.candyhouse.sesame2`）。
+プロジェクト共通設定は `app.properties` に保持し、ルートの `build.gradle.kts` で読み込み、プライベートリポジトリで管理します。`local.properties` は `sdk.dir` など開発者のローカル設定専用とし、Git にコミットしません。Firebase 設定は `sesameApp/google-services.json` で、自分のプロジェクトの設定を使用します。公開リポジトリにあるこの 2 つのファイルは公開用のファイルで、そのままビルドできます。実際に使用する際は自分の値に置き換えます。Debug のパッケージ名は `co.candyhouse.sesame2.debug`、表示名は「Sesame Debug」で、正式版と同じ端末に共存できるため、このファイルには両方のパッケージ名を登録します。2 つの APP は端末からデバイスへの Bluetooth 接続を共有するので、Bluetooth を確認する前にもう一方を停止します（例：`adb shell am force-stop co.candyhouse.sesame2`）。
 
 ```properties
 candyhouse.sesame.web.dev=http://localhost:3000
@@ -255,7 +255,7 @@ yarn dev
 
 ```bash
 # Terminal 2: Android
-cd SesameOS3_Android
+cd <このリポジトリ>
 adb reverse tcp:3000 tcp:3000
 ./gradlew :sesameApp:assembleDebug
 ```
