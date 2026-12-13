@@ -100,7 +100,7 @@ class SesameActivity : ComponentActivity() {
     private var registeredKey: JSONObject? = null
     private var discovering = false
     private val origin = BuildConfig.WEB_ORIGIN
-    private val entry get() = "$origin/?appHome=1&fromType=app"
+    private val entry get() = "$origin/?appHome=1"
     private val connectivity by lazy { getSystemService(ConnectivityManager::class.java) }
     private val retryStartupWhenOnline = object : ConnectivityManager.NetworkCallback() {
         override fun onAvailable(network: Network) {

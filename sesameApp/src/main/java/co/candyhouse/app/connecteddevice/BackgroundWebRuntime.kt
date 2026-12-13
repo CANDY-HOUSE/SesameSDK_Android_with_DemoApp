@@ -55,7 +55,7 @@ class BackgroundWebRuntime(private val app: SesameApp) {
                 bridge.connect(view, url)
             }
         }
-        web.loadUrl("${BuildConfig.WEB_ORIGIN}/?appHome=1&fromType=app&background=1")
+        web.loadUrl("${BuildConfig.WEB_ORIGIN}/?appHome=1&background=1")
     }
 
     fun close() {
