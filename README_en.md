@@ -49,7 +49,7 @@ Then add the SDK dependency in the application’s `build.gradle.kts`:
 
 ```kotlin
 dependencies {
-    implementation("com.github.CANDY-HOUSE.SesameSDK_Android_with_DemoApp:sesameSdk:<version>")
+    implementation("com.github.CANDY-HOUSE:SesameSDK_Android_with_DemoApp:<version>")
 }
 ```
 
@@ -231,7 +231,7 @@ Related APIs: `CHCardCapable`, `CHPassCodeCapable`, `CHFingerPrintCapable`, `CHP
 
 ## Internal development
 
-Keep shared project configuration in `app.properties`, loaded by the root `build.gradle.kts` and managed in the private repository. Use ignored `local.properties` only for developer-specific settings such as `sdk.dir`. Use your Firebase configuration in `sesameApp/google-services.json`.
+Keep shared project configuration in `app.properties`, loaded by the root `build.gradle.kts` and managed in the private repository. Use ignored `local.properties` only for developer-specific settings such as `sdk.dir`. Use your Firebase configuration in `sesameApp/google-services.json`. In the public repository these two files are placeholders: they build as is, and you replace them with your own values for real use. The Debug build has package name `co.candyhouse.sesame2.debug`, is shown as "Sesame Debug" and installs beside the release build, so this file needs both package names. The two apps share the phone's single Bluetooth connection to a device: stop the other one before testing Bluetooth (for example `adb shell am force-stop co.candyhouse.sesame2`).
 
 ```properties
 candyhouse.sesame.web.dev=http://localhost:3000

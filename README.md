@@ -49,7 +49,7 @@ dependencyResolutionManagement {
 
 ```kotlin
 dependencies {
-    implementation("com.github.CANDY-HOUSE.SesameSDK_Android_with_DemoApp:sesameSdk:<version>")
+    implementation("com.github.CANDY-HOUSE:SesameSDK_Android_with_DemoApp:<version>")
 }
 ```
 
@@ -231,7 +231,7 @@ flowchart TB
 
 ## 内部開発
 
-プロジェクト共通設定は `app.properties` に保持し、ルートの `build.gradle.kts` で読み込み、プライベートリポジトリで管理します。`local.properties` は `sdk.dir` など開発者のローカル設定専用とし、Git にコミットしません。Firebase 設定は `sesameApp/google-services.json` です。
+プロジェクト共通設定は `app.properties` に保持し、ルートの `build.gradle.kts` で読み込み、プライベートリポジトリで管理します。`local.properties` は `sdk.dir` など開発者のローカル設定専用とし、Git にコミットしません。Firebase 設定は `sesameApp/google-services.json` で、自分のプロジェクトの設定を使用します。公開リポジトリにあるこの 2 つのファイルはプレースホルダーで、そのままビルドできます。実際に使用する際は自分の値に置き換えます。Debug のパッケージ名は `co.candyhouse.sesame2.debug`、表示名は「Sesame Debug」で、正式版と同じ端末に共存できるため、このファイルには両方のパッケージ名を登録します。2 つの APP は端末からデバイスへの Bluetooth 接続を共有するので、Bluetooth を確認する前にもう一方を停止します（例：`adb shell am force-stop co.candyhouse.sesame2`）。
 
 ```properties
 candyhouse.sesame.web.dev=http://localhost:3000

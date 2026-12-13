@@ -36,8 +36,10 @@ android {
     }
 
     defaultConfig {
+        // 不是 git 檢出（例如下載的 ZIP）時留空，不讓建置失敗；機器上仍需裝有 git
         val gitHash = providers.exec {
             commandLine("git", "rev-parse", "--short=9", "HEAD")
+            isIgnoreExitValue = true
         }.standardOutput.asText.get().trim()
         applicationId = "co.candyhouse.sesame2"
         minSdk = rootExtra["minSdkVersion"] as Int
@@ -51,6 +53,8 @@ android {
 
     buildTypes {
         debug {
+            // 與正式版並存：套件名不同才能同時安裝
+            applicationIdSuffix = ".debug"
             buildConfigField("String", "WEB_ORIGIN", "\"${rootExtra["candyhouse.sesame.web.dev"]}\"")
             manifestPlaceholders["crashlyticsCollectionEnabled"] = "false"
             configure<CrashlyticsExtension> { mappingFileUploadEnabled = false }
@@ -64,7 +68,8 @@ android {
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             val releaseSigning = signingConfigs.getByName("release")
-            if (releaseSigning.storeFile != null) {
+            // 沒有簽章檔（公開倉庫）時產出未簽章的 release
+            if (releaseSigning.storeFile?.exists() == true) {
                 println("Local signing...")
                 signingConfig = releaseSigning
             }

@@ -49,7 +49,7 @@ dependencyResolutionManagement {
 
 ```kotlin
 dependencies {
-    implementation("com.github.CANDY-HOUSE.SesameSDK_Android_with_DemoApp:sesameSdk:<version>")
+    implementation("com.github.CANDY-HOUSE:SesameSDK_Android_with_DemoApp:<version>")
 }
 ```
 
@@ -231,7 +231,7 @@ flowchart TB
 
 ## 内部开发
 
-项目共用配置保留在 `app.properties`，由根目录 `build.gradle.kts` 读取，并随私有仓库管理。`local.properties` 仅用于 `sdk.dir` 等开发者本机配置，不提交 Git。Firebase 文件为 `sesameApp/google-services.json`，使用自己的项目配置。
+项目共用配置保留在 `app.properties`，由根目录 `build.gradle.kts` 读取，并随私有仓库管理。`local.properties` 仅用于 `sdk.dir` 等开发者本机配置，不提交 Git。Firebase 文件为 `sesameApp/google-services.json`，使用自己的项目配置。公开仓库里的这两个文件是占位文件，可直接编译，实际使用时换成自己的值。Debug 包名为 `co.candyhouse.sesame2.debug`、显示为「Sesame Debug」，可与正式版装在同一台手机上，所以这个文件要同时登记两个包名。两个 APP 共用手机到设备的同一条蓝牙连接，测蓝牙前先停掉另一个（如 `adb shell am force-stop co.candyhouse.sesame2`）。
 
 ```properties
 candyhouse.sesame.web.dev=http://localhost:3000
