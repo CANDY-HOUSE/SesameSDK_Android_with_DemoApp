@@ -2,7 +2,6 @@ package co.candyhouse.sesame.ble.os3.biometric.parseData
 
 import co.candyhouse.sesame.ble.CHSesameProtocolMechStatus
 import co.candyhouse.sesame.utils.hexStringToByteArray
-import co.candyhouse.sesame.utils.noHashtoUUID
 import com.google.gson.Gson
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -22,6 +21,7 @@ class CHSesameTouchFace {
     val id: String
     private val nameIndex: Int
     val nameLength: Byte
+    /** 设备回报的名称，十六进制字符串，与 [CHSesameTouchCard.cardName] 相同。 */
     var nameUUID: String
     var name: String
 
@@ -31,7 +31,7 @@ class CHSesameTouchFace {
         this.id = data.sliceArray(2..idLength + 1).toHexString()
         this.nameIndex = idLength + 2
         this.nameLength = data[nameIndex]
-        this.nameUUID = (data.sliceArray(nameIndex + 1..nameIndex + nameLength)).toHexString().noHashtoUUID().toString()
+        this.nameUUID = (data.sliceArray(nameIndex + 1..nameIndex + nameLength)).toHexString()
         this.name = ""
     }
 

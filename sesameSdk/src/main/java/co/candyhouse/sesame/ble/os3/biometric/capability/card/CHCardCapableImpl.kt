@@ -1,5 +1,6 @@
 package co.candyhouse.sesame.ble.os3.biometric.capability.card
 
+import co.candyhouse.sesame.ble.NSError
 import co.candyhouse.sesame.ble.SesameItemCode
 import co.candyhouse.sesame.ble.SesameResultCode
 import co.candyhouse.sesame.ble.StpItemCode
@@ -84,6 +85,11 @@ internal open class CHCardCapableImpl() :
     }
 
     override fun cardAdd(id: ByteArray, hexName: String, result: CHResult<CHEmpty>) {
+        // 设备的名称栏位是 20 字节，固件不检查长度，超出会写到栏位之外
+        if (hexName.toByteArray().size > 20) {
+            result.invoke(Result.failure(NSError("Credential name exceeds 20 bytes", "Sesame2SDK", 601)))
+            return
+        }
         sendCommandSafely(
             SesameOS3Payload(
                 SesameItemCode.SSM_OS3_CARD_ADD.value,
