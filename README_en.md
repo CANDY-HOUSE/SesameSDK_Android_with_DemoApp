@@ -264,6 +264,8 @@ adb reverse tcp:3000 tcp:3000
 
 Biz implements business rules, state management, page interactions and cloud requests. Android provides WebView, BLE, permissions, persistence and platform capabilities. Bridge validates trusted origins and carries requests, responses and events without owning business logic.
 
+Android App Links and the in-app store share `https://biz.candyhouse.co/assistant#<code>`. Android accepts 64 lowercase hexadecimal characters and forwards the path and fragment once through `navigate` when Biz is ready. Biz restores the conversation and checks permissions. Browser verification requires the release package name and Google Play app signing certificate SHA-256 in `/.well-known/assetlinks.json` on the Biz domain.
+
 ```mermaid
 flowchart TB
   Activity[SesameActivity lifecycle] --> Bridge[WebViewBridge trusted origin]

@@ -16,7 +16,8 @@ import co.candyhouse.app.util.openExternalUrl
 /** A separate, unprivileged https page above the Biz WebView, which keeps its document and bridge alive underneath. */
 class ExternalPage(
     private val activity: Activity, private val container: FrameLayout, private val chrome: () -> WebChromeClient,
-    private val started: () -> Unit, private val finished: () -> Unit, private val gone: () -> Unit
+    private val started: () -> Unit, private val finished: () -> Unit, private val gone: () -> Unit,
+    private val navigate: (String) -> Unit
 ) {
     var view: WebView? = null
         private set
@@ -34,6 +35,11 @@ class ExternalPage(
         page.webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                 if (!request.isForMainFrame) return false
+                AppRoute.assistantPath(request.url.toString())?.let { path ->
+                    // 導覽會銷毀這個 WebView，等攔截回呼返回後再執行。
+                    view.post { if (view === this@ExternalPage.view) navigate(path) }
+                    return true
+                }
                 if (request.url.scheme == "https") return false
                 if (request.url.scheme in setOf("http", "mailto", "tel")) {
                     runCatching { activity.openExternalUrl(request.url) }

@@ -32,11 +32,13 @@ import android.widget.LinearLayout
 import android.widget.ProgressBar
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
+import androidx.activity.viewModels
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.net.toUri
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.lifecycle.ViewModel
 import co.candyhouse.app.ble.BleController
 import co.candyhouse.app.ble.BleRegistrationController
 import co.candyhouse.app.bridge.NativeRequestHandler
@@ -71,6 +73,12 @@ import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
 
+// 畫面重建時只在記憶體保留最新的待送導覽，交給 Biz 後不再重播。
+internal class PendingDestination : ViewModel() {
+    var value: String? = null
+    fun take(): String? = value.also { value = null }
+}
+
 /** One browser surface; Biz draws every page, menu, QR scanner and internal test of its own. */
 class SesameActivity : ComponentActivity() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -86,13 +94,16 @@ class SesameActivity : ComponentActivity() {
     private val nfc by lazy { NfcTags(this, scope, ble, ::requestBle, ::emit) }
     private var nfcIntent: Intent? = null
     private var webReady = false
+    private val pendingDestination by viewModels<PendingDestination>()
     private var pageLoading = false
     private var pageLoadGeneration = 0L
     private var currentRoute = AppRoute.HOME
     private lateinit var ble: BleController
     private val bleObserver: (JSONArray) -> Unit = { if (::bridge.isInitialized) emit("snapshot", it) }
     private lateinit var registration: BleRegistrationController
-    private val externalPage by lazy { ExternalPage(this, webContainer, { webChrome }, ::beginPageLoading, ::finishPageLoading, ::returnToApp) }
+    private val externalPage by lazy {
+        ExternalPage(this, webContainer, { webChrome }, ::beginPageLoading, ::finishPageLoading, ::returnToApp, ::openDestination)
+    }
     private val childWeb get() = externalPage.view
     private val keyHandoff by lazy { KeyHandoff(this) }
     private lateinit var bridge: WebViewBridge
@@ -130,12 +141,10 @@ class SesameActivity : ComponentActivity() {
         tryCreateWebView()
         connectivity.registerDefaultNetworkCallback(retryStartupWhenOnline)
         observePush()
-        // A restored or history-relaunched Activity gets its old intent again; acting on it would repeat the tap or push.
+        // 還原畫面或從最近使用的程式返回時，不重播上一次的連結、推播或 NFC。
         if (savedInstanceState == null && intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0) {
             nfcIntent = intent.takeIf { it.action?.startsWith("android.nfc.action.") == true }
-        } else {
-            PushNotification.consumeRoute(intent)
-            PushNotification.consumeUrl(intent)
+            receiveDestination(intent)
         }
         // Let WebView start loading before asking Firebase to refresh the installation token.
         root.post { scope.launch { (application as SesameApp).subscriptionManager.refreshToken() } }
@@ -329,19 +338,18 @@ class SesameActivity : ComponentActivity() {
             }
 
             override fun onPageFinished(view: WebView, url: String?) {
-                if (view !== web || view.url != url) return
+                if (isDestroyed || view !== web || view.url != url || startupDocumentFailed || !bridge.isTrusted((url ?: "").toUri())) return
+                bridge.connect(view, url)
                 webReady = true
-                if (bridge.isTrusted((url ?: "").toUri())) {
-                    bridge.connect(view, url)
-                    nfcIntent?.let { nfc.handle(it); nfcIntent = null }
-                }
-                openPendingNotification()
+                nfcIntent?.let { nfc.handle(it); nfcIntent = null }
+                pendingDestination.take()?.let(::openDestination)
             }
 
             override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
                 if (view !== web) return true
                 startupCover.begin()
                 media.cancel()
+                webReady = false
                 bridge.reset()
                 returnToApp()
                 webContainer.removeView(view); view.destroy()
@@ -361,8 +369,6 @@ class SesameActivity : ComponentActivity() {
     }
 
     private fun emit(type: String, data: Any = JSONObject()) = bridge.emit(type, data)
-
-    private fun navigate(path: String) = emit("navigate", path)
 
     private var askedBle = false
     private var promptedBle = false
@@ -426,21 +432,39 @@ class SesameActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        nfc.handle(intent)
-        emit("push")
-        openPendingNotification()
+        if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
+        if (intent.action != Intent.ACTION_VIEW) {
+            nfc.handle(intent)
+            emit("push")
+        }
+        receiveDestination(intent)
     }
 
-    private fun openPendingNotification() {
-        if (!webReady) return
-        PushNotification.consumeRoute(intent)?.let { route ->
-            // The same push also carries url for older apps; drop it so no external page opens too.
-            PushNotification.consumeUrl(intent)
-            returnToApp()
-            navigate(route)
+    private fun receiveDestination(intent: Intent) {
+        // 外部連結不可透過推播欄位覆寫目的地。
+        if (intent.action == Intent.ACTION_VIEW) {
+            val path = AppRoute.assistantPath(intent.dataString)
+            intent.data = null
+            path?.let(::openDestination)
             return
         }
-        PushNotification.consumeUrl(intent)?.let { runCatching { openWebPage(it) } }
+        // 推播可能同時帶有舊版網址與新版路徑，兩者一併讀取，優先走站內路徑。
+        val route = PushNotification.consumeRoute(intent)
+        val url = PushNotification.consumeUrl(intent)
+        (route ?: url)?.let(::openDestination)
+    }
+
+    private fun openDestination(destination: String) {
+        if (!webReady) {
+            pendingDestination.value = destination
+            return
+        }
+        if (destination.startsWith('/')) {
+            returnToApp()
+            emit("navigate", destination)
+        } else {
+            runCatching { openWebPage(destination) }
+        }
     }
 
     // Biz shows the prominent disclosure store review requires before the first location prompt.

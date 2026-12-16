@@ -264,6 +264,8 @@ adb reverse tcp:3000 tcp:3000
 
 Biz は業務ルール・状態管理・画面操作・クラウド要求を実装します。Android は WebView・BLE・権限・永続化・OS 機能を提供します。Bridge は信頼元の検証と要求・応答・イベントの通信を担当し、業務ロジックを持ちません。
 
+ブラウザの Android App Links とアプリ内ストアは `https://biz.candyhouse.co/assistant#<code>` を共用します。Android は 64 桁の小文字の 16 進コードだけを受け付け、Biz の準備ができたら `navigate` でパスとフラグメントを一度だけ渡します。会話の復元と権限確認は Biz が行います。ブラウザから開くには、Biz の `/.well-known/assetlinks.json` に正式版のパッケージ名と Google Play のアプリ署名証明書の SHA-256 を登録します。
+
 ```mermaid
 flowchart TB
   Activity[SesameActivity lifecycle] --> Bridge[WebViewBridge trusted origin]
