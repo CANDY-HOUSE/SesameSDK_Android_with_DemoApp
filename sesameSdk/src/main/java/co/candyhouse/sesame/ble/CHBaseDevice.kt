@@ -39,6 +39,11 @@ internal open class CHBaseDevice {
     var loginTimestamp: Long? = null
     var deviceId: UUID? = null
     var isRegistered: Boolean = true
+        set(value) {
+            field = value
+            // 连上时设备还没注册，这条连接不会登录；设备被注册后断开，重连时才登录。
+            if (value && deviceStatus == CHDeviceStatus.ReadyToRegister) disconnect {}
+        }
     var rssi: Int? = 0
     var batteryPercentage: Int? = null
         set(value) {

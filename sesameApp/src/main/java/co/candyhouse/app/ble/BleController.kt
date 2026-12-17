@@ -173,10 +173,8 @@ class BleController(
                     hubSettings.forget(id)
                     appliedKeys.remove(id)
                     devices.remove(id)?.let {
-                        if (it.isRegistered) {
-                            it.delegate = null
-                            it.disconnect {}
-                        }
+                        if (it.delegate === delegate) it.delegate = null
+                        if (it.isRegistered) it.disconnect {}
                     }
                 }
                 if (!historyTag.isNullOrBlank()) {
