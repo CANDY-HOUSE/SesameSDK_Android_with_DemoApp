@@ -276,8 +276,6 @@ interface CHDevices {
     }
 
     var mechStatus: CHSesameProtocolMechStatus?
-    var deviceTimestamp: Long?
-    var loginTimestamp: Long?
     var delegate: CHDeviceStatusDelegate?
     var deviceStatus: CHDeviceStatus
     var rssi: Int?
@@ -310,12 +308,7 @@ interface CHDevices {
     fun dropKey(result: CHResult<CHEmpty>)
     fun getVersionTag(result: CHResult<String>)
     fun register(result: CHResult<CHEmpty>)
-    fun reset(result: CHResult<CHEmpty>)
     fun updateFirmware(onResponse: CHResult<BluetoothDevice>)
-    fun updateFirmwareBleOnly(onResponse: CHResult<BluetoothDevice>) {}
-    fun setBleTxPower(txPower: Byte, result: CHResult<CHEmpty>) {}
-    fun setSensorDetectInterval(intervalMs: Short, result: CHResult<CHEmpty>) {}
-    fun setLockUnlockSwitchPoint(point: Short, result: CHResult<CHEmpty>) {}
     fun setHistoryTag(tag: ByteArray, result: CHResult<CHEmpty>) {
         if ((this as CHDeviceUtil).sesame2KeyData == null) {
             result.invoke(Result.failure(CHError.BleUnauth.value))
@@ -326,21 +319,24 @@ interface CHDevices {
             result.invoke(Result.success(CHResultState.CHResultStateBLE(CHEmpty())))
         }
     }
-
-    fun getHistoryTag(): ByteArray? {
-        return (this as CHDeviceUtil).sesame2KeyData?.historyTag
-    }
 }
 
 interface CHSesameConnector : CHDevices {
     var ssm2KeysMap: MutableMap<String, ByteArray>
     fun insertSesame(sesame: CHDevices, result: CHResult<CHEmpty>)
     fun removeSesame(tag: String, result: CHResult<CHEmpty>)
-    fun setRadarSensitivity(payload: ByteArray, result: CHResult<CHEmpty>) {}
+    fun setBleTxPower(txPower: Byte, result: CHResult<CHEmpty>)
+    fun setRadarSensitivity(payload: ByteArray, result: CHResult<CHEmpty>)
 }
 
 interface CHSesameLock : CHDevices {
 
+}
+
+interface CHSesameOS3Lock : CHSesameLock {
+    fun setBleTxPower(txPower: Byte, result: CHResult<CHEmpty>)
+    fun setSensorDetectInterval(intervalMs: Short, result: CHResult<CHEmpty>)
+    fun setLockUnlockSwitchPoint(point: Short, result: CHResult<CHEmpty>)
 }
 
 interface CHSesameProtocolMechStatus {
@@ -348,16 +344,10 @@ interface CHSesameProtocolMechStatus {
         get() = 0
     val target: Short?
         get() = 0
-    val isBatteryCritical: Boolean
-        get() = false
     val isInLockRange: Boolean
         get() = false
     val isInUnlockRange: Boolean
         get() = !isInLockRange
-    val isStop: Boolean?
-        get() = null
-    val isCritical: Boolean?
-        get() = null
 
     val data: ByteArray
 }

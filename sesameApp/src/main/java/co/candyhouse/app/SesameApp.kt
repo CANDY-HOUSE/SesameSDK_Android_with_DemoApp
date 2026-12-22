@@ -16,7 +16,7 @@ import kotlinx.coroutines.SupervisorJob
 
 class SesameApp : Application() {
     val runtimeScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-    val ble by lazy { BleController(runtimeScope, bleBackend) {} }
+    val ble by lazy { BleController(runtimeScope, bleBackend) }
     val devicePreferences by lazy { DevicePreferences(this) }
     lateinit var bleBackend: BleBackend
         private set

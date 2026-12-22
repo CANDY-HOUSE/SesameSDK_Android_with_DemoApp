@@ -1,6 +1,5 @@
 package co.candyhouse.sesame.utils
 
-import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LiveData
 
 /**
@@ -20,16 +19,4 @@ class Event<out T>(private val content: T) {
     }
 
     fun peekContent(): T = content
-}
-
-/**
- * LiveData<Event<T>> 扩展函数
- */
-inline fun <T> LiveData<Event<T>>.observeEvent(
-    owner: LifecycleOwner,
-    crossinline onEventUnhandled: (T) -> Unit
-) {
-    observe(owner) { event ->
-        event.getContentIfNotHandled()?.let(onEventUnhandled)
-    }
 }

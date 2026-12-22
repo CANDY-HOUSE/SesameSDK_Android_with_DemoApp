@@ -1,28 +1,21 @@
 package co.candyhouse.sesame.ble.os3.bot2
 
 import android.annotation.SuppressLint
-import co.candyhouse.sesame.ble.CHBleSupport
-import co.candyhouse.sesame.ble.CHDevice
 import co.candyhouse.sesame.ble.CHDeviceStatus
 import co.candyhouse.sesame.ble.DeviceSegmentType
 import co.candyhouse.sesame.ble.NSError
 import co.candyhouse.sesame.ble.SSM3PublishPayload
-import co.candyhouse.sesame.ble.SSM3ResponsePayload
 import co.candyhouse.sesame.ble.SesameItemCode
 import co.candyhouse.sesame.ble.SesameResultCode
 import co.candyhouse.sesame.ble.historyTagBLE
 import co.candyhouse.sesame.ble.isBleAvailable
 import co.candyhouse.sesame.ble.os3.base.CHSesameOS3LockBase
-import co.candyhouse.sesame.ble.os3.base.SesameOS3BleCipher
 import co.candyhouse.sesame.ble.os3.base.SesameOS3Payload
 import co.candyhouse.sesame.ble.os3.sesame5.CHSesame5MechStatus
 import co.candyhouse.sesame.utils.CHEmpty
 import co.candyhouse.sesame.utils.CHResult
 import co.candyhouse.sesame.utils.CHResultState
-import co.candyhouse.sesame.utils.EccKey
 import co.candyhouse.sesame.utils.L
-import co.candyhouse.sesame.utils.aescmac.AesCmac
-import co.candyhouse.sesame.utils.hexStringToByteArray
 import co.candyhouse.sesame.utils.toHexString
 
 @SuppressLint("MissingPermission")
@@ -36,7 +29,6 @@ internal class CHSesameBot2Device : CHSesameOS3LockBase(), CHSesameBot2 {
     private val pendingScriptNameListResults = mutableListOf<CHResult<CHSesamebot2Status>>()
 
     override fun click(index: UByte?, historytag: ByteArray?, result: CHResult<CHEmpty>) {
-        L.d("hcia", "[bot2]click[index:$index]")
         var itemCode = SesameItemCode.click
         if (index != null) {
             itemCode = SesameItemCode.values().find {
@@ -50,20 +42,27 @@ internal class CHSesameBot2Device : CHSesameOS3LockBase(), CHSesameBot2 {
         sendCommand(
             SesameOS3Payload(itemCode.value, historyTagBLE(historytag)),
             DeviceSegmentType.cipher
-        ) {
+        ) { res ->
+            if (res.cmdResultCode != SesameResultCode.success.value) {
+                result.invoke(Result.failure(NSError(res.cmdResultCode.toString(), "CBCentralManager", res.cmdResultCode.toInt())))
+                return@sendCommand
+            }
             result.invoke(Result.success(CHResultState.CHResultStateBLE(CHEmpty())))
         }
     }
 
     override fun sendClickScript(index: UByte, script: ByteArray, result: CHResult<CHEmpty>) {
-        L.d("hcia", "[bot2]combinedData:$index ${script.toList()}")
         if (!isBleAvailable(result)) return
 
         val sendData = byteArrayOf(index.toByte()) + script
         sendCommand(
             SesameOS3Payload(SesameItemCode.BOT2_ITEM_CODE_EDIT_SCRIPT.value, sendData),
             DeviceSegmentType.cipher
-        ) {
+        ) { res ->
+            if (res.cmdResultCode != SesameResultCode.success.value) {
+                result.invoke(Result.failure(NSError(res.cmdResultCode.toString(), "CBCentralManager", res.cmdResultCode.toInt())))
+                return@sendCommand
+            }
             result.invoke(Result.success(CHResultState.CHResultStateBLE(CHEmpty())))
         }
     }
@@ -74,13 +73,16 @@ internal class CHSesameBot2Device : CHSesameOS3LockBase(), CHSesameBot2 {
         sendCommand(
             SesameOS3Payload(SesameItemCode.SCRIPT_SELECT.value, byteArrayOf(index.toByte())),
             DeviceSegmentType.cipher
-        ) {
+        ) { res ->
+            if (res.cmdResultCode != SesameResultCode.success.value) {
+                result.invoke(Result.failure(NSError(res.cmdResultCode.toString(), "CBCentralManager", res.cmdResultCode.toInt())))
+                return@sendCommand
+            }
             result.invoke(Result.success(CHResultState.CHResultStateBLE(CHEmpty())))
         }
     }
 
     override fun getCurrentScript(index: UByte?, result: CHResult<CHSesamebot2Event>) {
-        L.d("hcia", "[send]getNowScript")
         if (!isBleAvailable(result)) return
 
         val idx = index?.let { byteArrayOf(it.toByte()) } ?: byteArrayOf()
@@ -88,7 +90,6 @@ internal class CHSesameBot2Device : CHSesameOS3LockBase(), CHSesameBot2 {
             SesameOS3Payload(SesameItemCode.SCRIPT_CURRENT.value, idx),
             DeviceSegmentType.cipher
         ) { res ->
-            L.d("hcia", "result${res.payload.toList()}")
             if (res.cmdResultCode == SesameResultCode.success.value) {
                 val resp = CHSesamebot2Event.fromByteArray(res.payload)
                 if (resp != null) {
@@ -151,56 +152,9 @@ internal class CHSesameBot2Device : CHSesameOS3LockBase(), CHSesameBot2 {
         }
     }
 
-    override fun onHistoryReceived(historyData: ByteArray) {}
-
-    override fun onHistoryReceivedInternal(historyData: ByteArray) {
-        onHistoryReceived(historyData)
-    }
-
-    override fun handleRegisterResponse(
-        registerRes: SSM3ResponsePayload,
-        serverSecret: String,
-        result: CHResult<CHEmpty>
-    ) {
-        try {
-            val eccPublicKeyFromSS5 = registerRes.payload.sliceArray(13..76)
-            val ecdhSecret = EccKey.ecdh(eccPublicKeyFromSS5)
-
-            mechStatus = CHSesame5MechStatus(registerRes.payload.sliceArray(0..6))
-
-            val deviceSecret = ecdhSecret.sliceArray(0..15).toHexString()
-            saveDeviceAndCipher(deviceSecret, serverSecret, result)
-            deviceStatus = if (mechStatus?.isInLockRange == true) CHDeviceStatus.Locked else CHDeviceStatus.Unlocked
-        } catch (e: Exception) {
-            mechStatus = CHSesameBot2MechStatus(registerRes.payload.sliceArray(0..2))
-            deviceStatus = if (mechStatus?.isInLockRange == true) CHDeviceStatus.Locked else CHDeviceStatus.Unlocked
-
-            val ecdhSecretPre16 = EccKey.ecdh(registerRes.payload.sliceArray(3..66)).sliceArray(0..15)
-            sesame2KeyData = CHDevice(
-                deviceId.toString(),
-                productModel.deviceModel(),
-                null,
-                "0000",
-                ecdhSecretPre16.toHexString(),
-                serverSecret
-            )
-            cipher = SesameOS3BleCipher(
-                "customDeviceName",
-                AesCmac(ecdhSecretPre16, 16).computeMac(mSesameToken)!!,
-                ("00" + mSesameToken.toHexString()).hexStringToByteArray()
-            )
-            CHBleSupport.keys.insert(sesame2KeyData!!) {
-                result.invoke(Result.success(CHResultState.CHResultStateBLE(CHEmpty())))
-            }
-        }
-    }
-
     override fun handleDevicePublish(receivePayload: SSM3PublishPayload) {
-        L.d("harry", "onGattSesamePublish: ${receivePayload.cmdItCode} payload: ${receivePayload.payload.toHexString()}")
-
         when (receivePayload.cmdItCode) {
             SesameItemCode.mechStatus.value -> {
-                L.d("harry", "[bot2]mechStatus【size: ${receivePayload.payload.size}】: ${receivePayload.payload.toHexString()}")
                 mechStatus = when (receivePayload.payload.size) {
                     7 -> CHSesame5MechStatus(receivePayload.payload)
                     3 -> CHSesameBot2MechStatus(receivePayload.payload)

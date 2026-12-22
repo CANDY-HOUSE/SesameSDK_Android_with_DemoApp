@@ -119,6 +119,7 @@ dependencies {
     implementation(project(":sesameSdk"))
 
     implementation(libs.androidx.activity)
+    implementation(libs.androidx.browser)
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)
     ksp(libs.androidx.room.compiler)

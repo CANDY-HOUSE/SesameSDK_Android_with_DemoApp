@@ -60,15 +60,12 @@ object PushNotification {
         return route?.takeIf { it.startsWith("/") && !it.startsWith("//") }
     }
 
-    /** Supports our data pushes, Firebase background notification extras, and old pending intents. */
     fun consumeUrl(intent: Intent): String? {
-        val legacy = intent.data?.takeIf { it.scheme == "candyhouse" && it.host == "open" }
-        val url = intent.getStringExtra("pushUrl") ?: intent.getStringExtra("url") ?: legacy?.getQueryParameter("url")
-        val action = intent.getStringExtra("messageAction") ?: legacy?.getQueryParameter("action")
+        val url = intent.getStringExtra("pushUrl") ?: intent.getStringExtra("url")
+        val action = intent.getStringExtra("messageAction")
         intent.removeExtra("pushUrl")
         intent.removeExtra("url")
         intent.removeExtra("messageAction")
-        if (legacy != null) intent.data = null
         return url?.takeIf { (action.isNullOrBlank() || action == "open_webview") && it.toUri().scheme == "https" }
     }
 

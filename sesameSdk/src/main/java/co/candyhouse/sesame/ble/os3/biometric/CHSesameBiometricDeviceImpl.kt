@@ -4,7 +4,6 @@ import android.annotation.SuppressLint
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import co.candyhouse.sesame.ble.CHBleSupport
-import co.candyhouse.sesame.ble.CHDevice
 import co.candyhouse.sesame.ble.CHDeviceStatus
 import co.candyhouse.sesame.ble.CHDeviceUtil
 import co.candyhouse.sesame.ble.CHDevices
@@ -15,11 +14,12 @@ import co.candyhouse.sesame.ble.NSError
 import co.candyhouse.sesame.ble.SSM3PublishPayload
 import co.candyhouse.sesame.ble.SSM3ResponsePayload
 import co.candyhouse.sesame.ble.SesameItemCode
+import co.candyhouse.sesame.ble.SesameResultCode
 import co.candyhouse.sesame.ble.isBleAvailable
 import co.candyhouse.sesame.ble.os3.base.CHSesameOS3
 import co.candyhouse.sesame.ble.os3.base.SesameOS3BleCipher
 import co.candyhouse.sesame.ble.os3.base.SesameOS3Payload
-import co.candyhouse.sesame.ble.os3.biometric.capability.baseCapbale.CHEventHandler
+import co.candyhouse.sesame.ble.os3.biometric.capability.baseCapable.CHEventHandler
 import co.candyhouse.sesame.ble.os3.biometric.capability.card.CHCardCapable
 import co.candyhouse.sesame.ble.os3.biometric.capability.card.CHCardCapableImpl
 import co.candyhouse.sesame.ble.os3.biometric.capability.connect.CHDeviceConnectCapableImpl
@@ -35,19 +35,16 @@ import co.candyhouse.sesame.ble.os3.biometric.capability.remoteNano.CHRemoteNano
 import co.candyhouse.sesame.ble.os3.biometric.capability.remoteNano.CHRemoteNanoCapableImpl
 import co.candyhouse.sesame.ble.os3.biometric.parseData.CHRemoteNanoTriggerSettings
 import co.candyhouse.sesame.ble.os3.biometric.parseData.CHSesameTouchProMechStatus
+import co.candyhouse.sesame.utils.AesCmac
 import co.candyhouse.sesame.utils.CHEmpty
 import co.candyhouse.sesame.utils.CHResult
 import co.candyhouse.sesame.utils.CHResultState
-import co.candyhouse.sesame.utils.EccKey
 import co.candyhouse.sesame.utils.Event
 import co.candyhouse.sesame.utils.L
-import co.candyhouse.sesame.utils.aescmac.AesCmac
 import co.candyhouse.sesame.utils.base64decodeHex
 import co.candyhouse.sesame.utils.divideArray
 import co.candyhouse.sesame.utils.hexStringToByteArray
-import co.candyhouse.sesame.utils.isInternetAvailable
 import co.candyhouse.sesame.utils.noHashtoUUID
-import co.candyhouse.sesame.utils.toUInt32ByteArray
 
 /**
  *
@@ -75,7 +72,7 @@ internal class CHSesameBiometricDeviceImpl(
     override var advertisement: CHadv? = null
         set(value) {
             field = value
-            parceADV(value)
+            parseADV(value)
         }
 
     override var triggerDelaySetting: CHRemoteNanoTriggerSettings? = null
@@ -98,10 +95,6 @@ internal class CHSesameBiometricDeviceImpl(
         eventHandlers.remove(handler)
     }
 
-    override fun clearEventHandlers() {
-        eventHandlers.clear()
-    }
-
     override fun getSSM2KeysLiveData(): LiveData<Map<String, ByteArray>>? {
         return (ssm2KeysMap as? ObservableMutableMap)?.liveData
     }
@@ -110,7 +103,7 @@ internal class CHSesameBiometricDeviceImpl(
         return (ssm2KeysMap as? ObservableMutableMap)?.slotFullLiveData
     }
 
-    override fun getSSM2SupportLiveDataLiveData(): LiveData<Event<Boolean>>? {
+    override fun getSSM2SupportLiveData(): LiveData<Event<Boolean>>? {
         return (ssm2KeysMap as? ObservableMutableMap)?.supportLiveData
     }
 
@@ -119,7 +112,6 @@ internal class CHSesameBiometricDeviceImpl(
     }
 
     private fun reportBatteryData(payloadString: String) {
-        L.d("harry", "[stp][reportBatteryData]:${isInternetAvailable()}, payload: $payloadString")
         CHBleSupport.backend.postBatteryData(deviceId.toString().uppercase(), payloadString) {
             it.onSuccess { resp ->
                 batteryPercentage = ((resp.data as? Map<*, *>)?.get("batteryPercentage") as? Number)?.toInt()
@@ -129,7 +121,6 @@ internal class CHSesameBiometricDeviceImpl(
 
     @OptIn(ExperimentalStdlibApi::class)
     override fun onGattSesamePublish(receivePayload: SSM3PublishPayload) {
-        L.d("harry", "[stp][onGattSesamePublish] cmdItCode: ${receivePayload.cmdItCode}  payload: ${receivePayload.payload.toHexString()}")
         super.onGattSesamePublish(receivePayload)
 
         var handled = false
@@ -190,7 +181,6 @@ internal class CHSesameBiometricDeviceImpl(
 
     @OptIn(ExperimentalStdlibApi::class)
     private fun handlePubKeySesame(receivePayload: SSM3PublishPayload) {
-        L.d("hcia", "[ds][PUB][KEY]===>:${receivePayload.payload.toHexString()}")
         ssm2KeysMap.clear()
         val keyDatas = receivePayload.payload.divideArray(23)
 
@@ -217,7 +207,7 @@ internal class CHSesameBiometricDeviceImpl(
                         val ssmID = (String(ss2ir22) + "==").base64decodeHex().noHashtoUUID().toString()
                         ssm2KeysMap[ssmID] = byteArrayOf(0x04, it[22])
                     } catch (e: Exception) {
-                        L.d("hcia", "🩰  e:$e")
+                        L.e("CHSesameBiometricDevice", "bad key entry", e)
                     }
                 }
             }
@@ -235,83 +225,37 @@ internal class CHSesameBiometricDeviceImpl(
             AesCmac(sesame2KeyData!!.secretKey.hexStringToByteArray(), 16).computeMac(mSesameToken)
         }
         cipher = SesameOS3BleCipher(
-            "customDeviceName",
             sessionAuth!!,
             ("00" + mSesameToken.toHexString()).hexStringToByteArray()
         )
         sendCommand(
             SesameOS3Payload(SesameItemCode.login.value, sessionAuth.sliceArray(0..3)),
             DeviceSegmentType.plain
-        ) {
+        ) { res ->
+            // 登录失败就断开，等下一条广播重连。
+            if (res.cmdResultCode != SesameResultCode.success.value) {
+                link?.close()
+                return@sendCommand
+            }
             deviceStatus = CHDeviceStatus.Unlocked
-            L.d("hcia", "[touchpro][login]][ok]:")
         }
     }
 
-    @OptIn(ExperimentalStdlibApi::class)
-    override fun register(result: CHResult<CHEmpty>) {
-        if (deviceStatus != CHDeviceStatus.ReadyToRegister) {
-            result.invoke(Result.failure(NSError("Busy", "CBCentralManager", 7)))
-            return
-        }
-
-        deviceStatus = CHDeviceStatus.Registering
-        val serverSecret = mSesameToken.toHexString()
-
-        CHBleSupport.backend.registerOs3(
-            deviceId.toString(),
-            productModel.productType().toString(), serverSecret
-        ) { apiResult ->
-            apiResult.exceptionOrNull()?.let { e ->
-                if (deviceStatus == CHDeviceStatus.Registering) deviceStatus = CHDeviceStatus.ReadyToRegister
-                result.invoke(Result.failure(e))
-                return@registerOs3
-            }
-
-            sendCommand(
-                SesameOS3Payload(
-                    SesameItemCode.registration.value,
-                    EccKey.getPubK().hexStringToByteArray() + System.currentTimeMillis().toUInt32ByteArray()
-                ),
-                DeviceSegmentType.plain
-            ) { registerRes ->
-                isRegistered = true
-                val ecdhSecretPre16 = EccKey.ecdh(registerRes.payload).sliceArray(0..15)
-                val wm2Key = ecdhSecretPre16.toHexString()
-                val candyDevice = CHDevice(
-                    deviceId.toString(),
-                    advertisement!!.productModel!!.deviceModel(),
-                    null,
-                    "0000",
-                    wm2Key,
-                    serverSecret
-                )
-                sesame2KeyData = candyDevice
-                deviceStatus = CHDeviceStatus.Unlocked
-                val sessionAuth = AesCmac(ecdhSecretPre16, 16).computeMac(mSesameToken)
-                cipher = SesameOS3BleCipher(
-                    "customDeviceName",
-                    sessionAuth!!,
-                    ("00" + mSesameToken.toHexString()).hexStringToByteArray()
-                )
-                ssm2KeysMap.clear()
-
-                CHBleSupport.keys.insert(candyDevice) {
-                    result.invoke(Result.success(CHResultState.CHResultStateBLE(CHEmpty())))
-                }
-            }
-        }
+    override fun registrationSecret(payload: ByteArray): ByteArray {
+        ssm2KeysMap.clear()
+        return super.registrationSecret(payload)
     }
 
     override fun setBleTxPower(txPower: Byte, result: CHResult<CHEmpty>) {
         if (!isBleAvailable(result)) return
-        sendCommand(
-            SesameOS3Payload(
-                SesameItemCode.SSM3_ITEM_CODE_BLE_TX_POWER_SETTING.value,
-                byteArrayOf(txPower)
-            ),
-            DeviceSegmentType.cipher
-        ) {}
+        sendCommand(SesameOS3Payload(SesameItemCode.SSM3_ITEM_CODE_BLE_TX_POWER_SETTING.value, byteArrayOf(txPower)), DeviceSegmentType.cipher) { response ->
+            if (response.cmdResultCode == SesameResultCode.success.value) {
+                bleTxPower = txPower
+                result(Result.success(CHResultState.CHResultStateBLE(CHEmpty())))
+            } else {
+                result(Result.failure(NSError(response.cmdResultCode.toString(), "CBCentralManager", response.cmdResultCode.toInt())))
+            }
+        }
     }
 
     override fun insertSesame(sesame: CHDevices, result: CHResult<CHEmpty>) {

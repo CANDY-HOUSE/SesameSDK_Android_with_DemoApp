@@ -3,9 +3,8 @@ package co.candyhouse.sesame.ble.os3.biometric.capability.fingerPrint
 import co.candyhouse.sesame.ble.CHDevices
 import co.candyhouse.sesame.ble.SSM3PublishPayload
 import co.candyhouse.sesame.ble.SesameItemCode
-import co.candyhouse.sesame.ble.os3.biometric.capability.baseCapbale.CHEventHandler
+import co.candyhouse.sesame.ble.os3.biometric.capability.baseCapable.CHEventHandler
 import co.candyhouse.sesame.ble.os3.biometric.parseData.CHSesameTouchCard
-import co.candyhouse.sesame.utils.L
 
 class CHFingerPrintEventHandler(private val delegate: CHFingerPrintDelegate?) : CHEventHandler {
     @OptIn(ExperimentalStdlibApi::class)
@@ -36,13 +35,11 @@ class CHFingerPrintEventHandler(private val delegate: CHFingerPrintDelegate?) : 
             }
 
             SesameItemCode.SSM_OS3_FINGERPRINT_MODE_SET.value -> {
-                L.d("hcia", "SSM_OS3_FINGERPRINT_MODE_SET : " + payload.payload.toHexString())
                 delegate.onFingerModeChange(device, payload.payload[0])
                 return true
             }
 
             SesameItemCode.SSM_OS3_FINGERPRINT_DELETE.value -> {
-                L.d("hcia", "SSM_OS3_FINGERPRINT_DELETE : " + payload.payload.toHexString())
                 delegate.onFingerDelete(device, payload.payload.toHexString())
                 return true
             }

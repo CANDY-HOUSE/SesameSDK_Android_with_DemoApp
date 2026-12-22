@@ -1,4 +1,4 @@
-package co.candyhouse.sesame.ble.os3.biometric.capability.baseCapbale
+package co.candyhouse.sesame.ble.os3.biometric.capability.baseCapable
 
 /**
  *

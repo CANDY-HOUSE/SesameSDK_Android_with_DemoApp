@@ -9,4 +9,5 @@ object RequestCode {
     const val WEB_MEDIA = 15
     const val SAVE_MEDIA = 16
     const val FILE_CHOOSER = 20
+    const val AUTH_BASE = 32768
 }

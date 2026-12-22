@@ -7,6 +7,7 @@ import android.webkit.WebMessage
 import android.webkit.WebMessagePort
 import android.webkit.WebView
 import androidx.core.net.toUri
+import co.candyhouse.app.ui.SystemAuth
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -34,7 +35,7 @@ class WebViewBridge(
 
     fun isTrusted(uri: Uri): Boolean {
         val defaultPort = if (originUri.scheme == "https") 443 else 80
-        return uri.scheme == originUri.scheme && uri.host == originUri.host &&
+        return uri.path != SystemAuth.PATH && uri.scheme == originUri.scheme && uri.host == originUri.host &&
                 (if (uri.port == -1) defaultPort else uri.port) == (if (originUri.port == -1) defaultPort else originUri.port)
     }
 

@@ -30,12 +30,8 @@ import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.time.Duration.Companion.milliseconds
 
-enum class CHBleStatus {
-    opened, closed,
-}
-
-enum class CHScanStatus(val value: CHBleStatus) {
-    Enable(CHBleStatus.opened), Disable(CHBleStatus.opened), BleClose(CHBleStatus.closed), Error(CHBleStatus.opened),
+enum class CHScanStatus {
+    Enable, Disable, BleClose, Error,
 }
 
 internal enum class CHDevicesServices(val value: ParcelUuid) {
@@ -89,7 +85,6 @@ object CHBleManager {
             bluetoothAdapter = bluetoothManager.adapter
         } catch (e: Exception) {
             // 為了google 自動審查虛擬機器報錯
-            L.d("hcia", "no support ble")
             return
         }
         mScanning = if (bluetoothAdapter.isEnabled) CHScanStatus.Disable else CHScanStatus.BleClose
@@ -101,7 +96,6 @@ object CHBleManager {
                         when (intent.getIntExtra(BluetoothAdapter.EXTRA_STATE, BluetoothAdapter.ERROR)) {
                             BluetoothAdapter.STATE_OFF -> {
                                 disConnectAll {}
-                                connectR.clear()
                                 mScanning = CHScanStatus.BleClose
 
                                 if (bluetoothAdapter.isEnabled) {
@@ -126,7 +120,6 @@ object CHBleManager {
     var delegate: CHBleManagerDelegate? = null
     lateinit var bluetoothManager: BluetoothManager
     lateinit var bluetoothAdapter: BluetoothAdapter
-    internal val connectR: MutableList<String> = ArrayList()
     internal var chDeviceMap: MutableMap<String?, CHDevices> = ConcurrentHashMap()
     private val lastAdvertisedAt: MutableMap<UUID, Long> = ConcurrentHashMap()
 
@@ -146,7 +139,7 @@ object CHBleManager {
         override fun onScanFailed(errorCode: Int) {
             super.onScanFailed(errorCode)
             if (errorCode != SCAN_FAILED_ALREADY_STARTED) {
-                L.d("hcia", "掃描錯誤 onScanFailed  errorCode:" + errorCode)
+                L.e("CHBleManager", "onScanFailed errorCode: $errorCode")
                 mScanning = CHScanStatus.Error
             }
         }
@@ -155,25 +148,21 @@ object CHBleManager {
             if (mScanning == CHScanStatus.BleClose) {
                 return
             }
-            try {
-                CHadv(scanResult).apply {
-                    this.productModel?.let {
-                        chDeviceMap.getOrPut(this.deviceID.toString()) { it.deviceFactory() }.let { device ->
-                            device.productModel = this.productModel!!
-                            (device as? CHDeviceUtil)?.advertisement = this
-                            this.deviceID?.let { id -> lastAdvertisedAt[id] = SystemClock.elapsedRealtime() }
-                        }
-                    }
-                }
+            val adv = try {
+                CHadv(scanResult)
             } catch (e: Exception) {
-                L.e("CHBleManager", "Operation failed", e)
-                L.d("hcia", "藍芽協議不符合 e:" + e)
+                L.e("CHBleManager", "藍芽協議不符合", e)
+                return
+            }
+            val productModel = adv.productModel ?: return
+            // 设备状态和连接一样只在蓝牙线程上改。
+            BleThread.post {
+                val device = chDeviceMap.getOrPut(adv.deviceID.toString()) { productModel.deviceFactory() }
+                device.productModel = productModel
+                (device as? CHDeviceUtil)?.advertisement = adv
+                adv.deviceID?.let { id -> lastAdvertisedAt[id] = SystemClock.elapsedRealtime() }
             }
         }
-    }
-
-    fun getConnectRSize(): Int {
-        return connectR.size
     }
 
     fun disableScan(result: CHResult<CHEmpty>) {
@@ -205,7 +194,7 @@ object CHBleManager {
         result.invoke(Result.success(CHResultState.CHResultStateBLE(CHEmpty())))
     }
 
-    fun enableScan(openble: Boolean = false, result: CHResult<CHEmpty>) {
+    fun enableScan(result: CHResult<CHEmpty>) {
         // 检查权限
         if (appContext.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
             result.invoke(Result.failure(CHError.BleUnauth.value))
@@ -223,15 +212,9 @@ object CHBleManager {
         }
 
         // 检查 BluetoothAdapter
-        val bluetoothAdapter = BluetoothAdapter.getDefaultAdapter()
-        if (bluetoothAdapter == null) {
+        if (!::bluetoothAdapter.isInitialized) {
             result.invoke(Result.failure(CHError.BleUnauth.value))
             return
-        }
-
-        // 开启蓝牙
-        if (openble) {
-            bluetoothAdapter.enable()
         }
 
         // 检查蓝牙是否开启
@@ -259,16 +242,15 @@ object CHBleManager {
     }
 
 
-    fun disConnectAll(result: CHResult<CHEmpty>) {
-        chDeviceMap.forEach {
-            try {
-                it.value.disconnect { }
-            } catch (e: Exception) {
-                L.e("CHBleManager", "Operation failed", e)
+    /** 蓝牙关闭：断开所有连接，所有设备回到无信号，开蓝牙后由新广播重新连接。 */
+    private fun disConnectAll(result: CHResult<CHEmpty>) {
+        BleThread.post {
+            chDeviceMap.values.forEach {
+                it.disconnect {}
+                (it as? CHDeviceUtil)?.advertisement = null
             }
-
+            result.invoke(Result.success(CHResultState.CHResultStateBLE(CHEmpty())))
         }
-        result.invoke(Result.success(CHResultState.CHResultStateBLE(CHEmpty())))
     }
 
 }

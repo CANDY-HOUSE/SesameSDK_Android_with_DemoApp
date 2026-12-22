@@ -3,9 +3,8 @@ package co.candyhouse.sesame.ble.os3.biometric.capability.passcode
 import co.candyhouse.sesame.ble.CHDevices
 import co.candyhouse.sesame.ble.SSM3PublishPayload
 import co.candyhouse.sesame.ble.SesameItemCode
-import co.candyhouse.sesame.ble.os3.biometric.capability.baseCapbale.CHEventHandler
+import co.candyhouse.sesame.ble.os3.biometric.capability.baseCapable.CHEventHandler
 import co.candyhouse.sesame.ble.os3.biometric.parseData.CHSesameTouchCard
-import co.candyhouse.sesame.utils.L
 
 class CHPassCodeEventHandler(private val delegate: CHPassCodeDelegate?) : CHEventHandler {
     @OptIn(ExperimentalStdlibApi::class)
@@ -44,16 +43,13 @@ class CHPassCodeEventHandler(private val delegate: CHPassCodeDelegate?) : CHEven
             }
 
             SesameItemCode.SSM_OS3_PASSCODE_MODE_SET.value -> {
-                L.d("hcia", "SSM_OS3_PASSCODE_MODE_SET : " + payload.payload.toHexString())
                 delegate.onKeyBoardModeChange(device, payload.payload[0])
                 return true
             }
 
             SesameItemCode.SSM_OS3_PASSCODE_DELETE.value -> {
-                L.d("hcia", "[0]SSM_OS3_PASSCODE_DELETE : " + payload.payload.toHexString())
                 val pwdIDLen = payload.payload[2].toInt()
                 val pwdID = payload.payload.sliceArray(3..pwdIDLen + 2).toHexString()
-                L.d("hcia", "[1]SSM_OS3_PASSCODE_DELETE : $pwdID")
                 delegate.onKeyBoardDelete(device, pwdID)
                 return true
             }

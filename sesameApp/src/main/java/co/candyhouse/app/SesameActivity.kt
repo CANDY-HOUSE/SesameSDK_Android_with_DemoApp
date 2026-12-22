@@ -14,6 +14,7 @@ import android.net.Network
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.SystemClock
 import android.provider.Settings
 import android.util.AndroidRuntimeException
 import android.view.Gravity
@@ -33,11 +34,13 @@ import android.widget.ProgressBar
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.viewModels
+import androidx.browser.customtabs.CustomTabsIntent
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.net.toUri
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModel
 import co.candyhouse.app.ble.BleController
 import co.candyhouse.app.ble.BleRegistrationController
@@ -54,7 +57,10 @@ import co.candyhouse.app.ui.ExternalPage
 import co.candyhouse.app.ui.RequestCode
 import co.candyhouse.app.ui.StartupCover
 import co.candyhouse.app.ui.SystemBarsBackground
+import co.candyhouse.app.ui.SystemAuth
+import co.candyhouse.app.ui.ShopAuth
 import co.candyhouse.app.ui.WebMediaAccess
+import co.candyhouse.app.ui.authBrowser
 import co.candyhouse.app.util.AppEnvironment
 import co.candyhouse.app.util.dp
 import co.candyhouse.app.util.haptic
@@ -102,7 +108,10 @@ class SesameActivity : ComponentActivity() {
     private val bleObserver: (JSONArray) -> Unit = { if (::bridge.isInitialized) emit("snapshot", it) }
     private lateinit var registration: BleRegistrationController
     private val externalPage by lazy {
-        ExternalPage(this, webContainer, { webChrome }, ::beginPageLoading, ::finishPageLoading, ::returnToApp, ::openDestination)
+        ExternalPage(this, webContainer, { webChrome }, {
+            web.visibility = View.INVISIBLE
+            beginPageLoading()
+        }, ::finishPageLoading, ::returnToApp, ::openDestination) { emit("error", "shop_failed") }
     }
     private val childWeb get() = externalPage.view
     private val keyHandoff by lazy { KeyHandoff(this) }
@@ -153,6 +162,7 @@ class SesameActivity : ComponentActivity() {
     private fun reloadEntry() {
         startupDocumentFailed = false
         bridge.reset()
+        externalPage.closeShop()
         webReady = false
         web.stopLoading()
         web.loadUrl(entry)
@@ -240,7 +250,12 @@ class SesameActivity : ComponentActivity() {
             },
             notificationSettings = ::openNotificationSettings,
             openWebPage = ::openWebPage,
-            openExternal = { openExternalUrl(it.toUri()) },
+            openExternal = {
+                require(!ShopAuth.reserved(it))
+                openExternalUrl(it.toUri())
+            },
+            externalPage = externalPage,
+            openAuth = if (authBrowser() != null) ::openAuth else null,
             requestLocationPermission = {
                 requestPermissions(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION), RequestCode.AUTO_UNLOCK_LOCATION)
             },
@@ -293,6 +308,7 @@ class SesameActivity : ComponentActivity() {
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                 if (!request.isForMainFrame) return false
                 val uri = request.url
+                if (ShopAuth.reserved(uri.toString())) return true
                 if (bridge.isTrusted(uri)) return false
                 if (uri.scheme in setOf("https", "http", "mailto", "tel")) runCatching { openExternalUrl(uri) }
                 return true
@@ -305,6 +321,7 @@ class SesameActivity : ComponentActivity() {
                 ble.peripheralSettings.close()
                 webReady = false
                 bridge.reset()
+                externalPage.closeShop()
                 registration.close(); discovering = false
             }
 
@@ -397,11 +414,10 @@ class SesameActivity : ComponentActivity() {
     }
 
     private fun openWebPage(url: String) {
-        require(url.toUri().scheme == "https")
+        val uri = url.toUri()
+        require(uri.scheme == "https" && uri.path != SystemAuth.PATH && !ShopAuth.reserved(url))
         returnToApp()
         externalPage.open(url)
-        web.visibility = View.INVISIBLE
-        beginPageLoading()
     }
 
     private fun returnToApp() {
@@ -455,6 +471,7 @@ class SesameActivity : ComponentActivity() {
     }
 
     private fun openDestination(destination: String) {
+        if (destination.toUri().path == SystemAuth.PATH || ShopAuth.reserved(destination)) return
         if (!webReady) {
             pendingDestination.value = destination
             return
@@ -472,6 +489,28 @@ class SesameActivity : ComponentActivity() {
         val permissions = disclosedBlePermissions ?: return
         disclosedBlePermissions = null
         if (accepted) requestPermissions(permissions, RequestCode.BLE_PERMISSIONS)
+    }
+
+    private var authState: String? = null
+    private var authRequestCode = RequestCode.AUTH_BASE
+
+    @Suppress("DEPRECATION")
+    private suspend fun openAuth(url: String, state: String): JSONObject {
+        check(authState == null && lifecycle.currentState == Lifecycle.State.RESUMED &&
+            hasWindowFocus() && !isFinishing && childWeb == null)
+        val browser = checkNotNull(authBrowser())
+        authState = state
+        authRequestCode++
+        try {
+            return SystemAuth.open(url, state, SystemClock::elapsedRealtime) {
+                val tab = CustomTabsIntent.Builder().build()
+                tab.intent.setPackage(browser).data = url.toUri()
+                startActivityForResult(tab.intent, authRequestCode)
+            }
+        } finally {
+            authState = null
+            finishActivity(authRequestCode)
+        }
     }
 
     private var saveMediaGrant: CompletableDeferred<Boolean>? = null
@@ -509,6 +548,7 @@ class SesameActivity : ComponentActivity() {
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == authRequestCode) authState?.let(SystemAuth::cancel)
         if (requestCode == RequestCode.FILE_CHOOSER) media.fileResult(resultCode, data)
         if (requestCode == RequestCode.BLE_ENABLE && resultCode == RESULT_OK) requestBle()
     }
@@ -517,6 +557,7 @@ class SesameActivity : ComponentActivity() {
         super.onResume(); if (::web.isInitialized) {
             nfc.enable()
             SesameConnectedDeviceService.sync(this)
+            externalPage.checkDeadline()
             childWeb?.onResume()
             web.onResume(); if (askedBle) requestBle(); emit("resume")
         }

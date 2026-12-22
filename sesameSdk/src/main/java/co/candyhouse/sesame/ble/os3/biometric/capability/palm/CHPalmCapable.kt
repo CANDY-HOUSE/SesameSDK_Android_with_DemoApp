@@ -1,6 +1,6 @@
 package co.candyhouse.sesame.ble.os3.biometric.capability.palm
 
-import co.candyhouse.sesame.ble.os3.biometric.capability.baseCapbale.CHCapabilityHost
+import co.candyhouse.sesame.ble.os3.biometric.capability.baseCapable.CHCapabilityHost
 import co.candyhouse.sesame.utils.CHEmpty
 import co.candyhouse.sesame.utils.CHResult
 

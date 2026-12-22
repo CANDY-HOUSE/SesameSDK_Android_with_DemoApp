@@ -11,11 +11,12 @@ import android.provider.Settings
 import android.view.HapticFeedbackConstants
 import android.view.View
 import androidx.core.net.toUri
+import co.candyhouse.app.ui.SystemAuth
 
 fun Context.dp(value: Int) = (value * resources.displayMetrics.density).toInt()
 
 fun Context.openExternalUrl(uri: Uri) {
-    require(uri.scheme in setOf("https", "http", "mailto", "tel"))
+    require(uri.path != SystemAuth.PATH && uri.scheme in setOf("https", "http", "mailto", "tel"))
     startActivity(Intent(Intent.ACTION_VIEW, uri))
 }
 

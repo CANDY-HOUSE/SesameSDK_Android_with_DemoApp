@@ -1,4 +1,4 @@
-package co.candyhouse.sesame.ble.os3.biometric.capability.baseCapbale
+package co.candyhouse.sesame.ble.os3.biometric.capability.baseCapable
 
 import co.candyhouse.sesame.ble.SSM3ResponsePayload
 import co.candyhouse.sesame.ble.os3.base.SesameOS3Payload

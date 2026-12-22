@@ -1,7 +1,7 @@
 package co.candyhouse.app.ble
 
 import co.candyhouse.sesame.ble.CHDevices
-import co.candyhouse.sesame.ble.os3.biometric.capability.baseCapbale.CHCapabilityHost
+import co.candyhouse.sesame.ble.os3.biometric.capability.baseCapable.CHCapabilityHost
 import co.candyhouse.sesame.ble.os3.biometric.capability.card.CHCardCapable
 import co.candyhouse.sesame.ble.os3.biometric.capability.card.CHCardDelegate
 import co.candyhouse.sesame.ble.os3.biometric.capability.face.CHFaceCapable
@@ -167,8 +167,8 @@ private class Palm(device: CHDevices) : CredentialChannel(device) {
     override val deleteConfirmedByEvent = true
     override fun attach(events: CredentialEvents): () -> Unit {
         val listener = object : CHPalmDelegate {
-            override fun onPalmReceive(device: CHDevices, tochface: CHSesameTouchFace) = events.received(tochface.id, tochface.nameUUID, tochface.type, false)
-            override fun onPalmChanged(device: CHDevices, tochface: CHSesameTouchFace) = events.received(tochface.id, tochface.nameUUID, tochface.type, true)
+            override fun onPalmReceive(device: CHDevices, touchFace: CHSesameTouchFace) = events.received(touchFace.id, touchFace.nameUUID, touchFace.type, false)
+            override fun onPalmChanged(device: CHDevices, touchFace: CHSesameTouchFace) = events.received(touchFace.id, touchFace.nameUUID, touchFace.type, true)
             override fun onPalmReceiveStart(device: CHDevices) = events.started()
             override fun onPalmReceiveEnd(device: CHDevices) = events.ended()
             override fun onPalmModeChanged(device: CHDevices, mode: Byte) = events.modeChanged(mode)

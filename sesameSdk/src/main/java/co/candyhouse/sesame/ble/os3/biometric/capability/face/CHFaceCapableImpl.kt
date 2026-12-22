@@ -2,12 +2,11 @@ package co.candyhouse.sesame.ble.os3.biometric.capability.face
 
 import co.candyhouse.sesame.ble.SesameItemCode
 import co.candyhouse.sesame.ble.os3.base.SesameOS3Payload
-import co.candyhouse.sesame.ble.os3.biometric.capability.baseCapbale.CHAutoInitCapabilityImpl
-import co.candyhouse.sesame.ble.os3.biometric.capability.baseCapbale.CHCapabilityHost
+import co.candyhouse.sesame.ble.os3.biometric.capability.baseCapable.CHAutoInitCapabilityImpl
+import co.candyhouse.sesame.ble.os3.biometric.capability.baseCapable.CHCapabilityHost
 import co.candyhouse.sesame.utils.CHEmpty
 import co.candyhouse.sesame.utils.CHResult
 import co.candyhouse.sesame.utils.CHResultState
-import co.candyhouse.sesame.utils.hexStringToByteArray
 
 
 internal class CHFaceCapableImpl() :
@@ -35,17 +34,6 @@ internal class CHFaceCapableImpl() :
 
     override fun faceListGet(result: CHResult<CHEmpty>) {
         sendCommandSafely(SesameOS3Payload(SesameItemCode.SSM_OS3_FACE_GET.value, byteArrayOf()), result) { res ->
-            result.invoke(Result.success(CHResultState.CHResultStateBLE(CHEmpty())))
-        }
-    }
-
-    fun faceChange(ID: String, name: String, result: CHResult<CHEmpty>) {
-        sendCommandSafely(
-            SesameOS3Payload(
-                SesameItemCode.SSM_OS3_FACE_CHANGE.value,
-                byteArrayOf(ID.hexStringToByteArray().size.toByte()) + ID.hexStringToByteArray() + name.chunked(2).map { it.toInt(16).toByte() }.toByteArray()
-            ), result
-        ) { res ->
             result.invoke(Result.success(CHResultState.CHResultStateBLE(CHEmpty())))
         }
     }

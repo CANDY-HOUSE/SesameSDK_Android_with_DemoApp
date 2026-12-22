@@ -3,9 +3,8 @@ package co.candyhouse.sesame.ble.os3.biometric.capability.card
 import co.candyhouse.sesame.ble.CHDevices
 import co.candyhouse.sesame.ble.SSM3PublishPayload
 import co.candyhouse.sesame.ble.SesameItemCode
-import co.candyhouse.sesame.ble.os3.biometric.capability.baseCapbale.CHEventHandler
+import co.candyhouse.sesame.ble.os3.biometric.capability.baseCapable.CHEventHandler
 import co.candyhouse.sesame.ble.os3.biometric.parseData.CHSesameTouchCard
-import co.candyhouse.sesame.utils.L
 
 class CHCardEventHandler(private val delegate: CHCardDelegate?) : CHEventHandler {
 
@@ -44,16 +43,13 @@ class CHCardEventHandler(private val delegate: CHCardDelegate?) : CHEventHandler
             }
 
             SesameItemCode.SSM_OS3_CARD_MODE_SET.value -> {
-                L.d("hcia", "SSM_OS3_CARD_MODE_SET : " + payload.payload.toHexString())
                 delegate.onCardModeChanged(device, payload.payload[0])
                 return true
             }
 
             SesameItemCode.SSM_OS3_CARD_DELETE.value -> {
-                L.d("hcia", "[0]SSM_OS3_CARD_DELETE : " + payload.payload.toHexString())
                 val cardIDLen = payload.payload[2].toInt()
                 val cardID = payload.payload.sliceArray(3..cardIDLen + 2).toHexString()
-                L.d("hcia", "[1]SSM_OS3_CARD_DELETE : $cardID")
                 delegate.onCardDelete(device, cardID)
                 return true
             }

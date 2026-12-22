@@ -1,4 +1,4 @@
-package co.candyhouse.sesame.ble.os3.biometric.capability.baseCapbale
+package co.candyhouse.sesame.ble.os3.biometric.capability.baseCapable
 
 /**
  *
@@ -8,5 +8,4 @@ package co.candyhouse.sesame.ble.os3.biometric.capability.baseCapbale
 interface CHEventHandlerHost {
     fun addEventHandler(handler: CHEventHandler)
     fun removeEventHandler(handler: CHEventHandler)
-    fun clearEventHandlers()
 }

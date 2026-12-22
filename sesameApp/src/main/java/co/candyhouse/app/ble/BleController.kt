@@ -42,10 +42,7 @@ import java.util.UUID
 internal val Result<*>.reason: String? get() = exceptionOrNull()?.let { it.message?.ifEmpty { null } ?: it.javaClass.simpleName }
 
 /** BLE state and commands only; the web app owns lists, ordering and navigation. */
-class BleController(
-    private val scope: CoroutineScope, private val backend: BleBackend,
-    private val publish: (JSONArray) -> Unit
-) {
+class BleController(private val scope: CoroutineScope, private val backend: BleBackend) {
     private val devices = linkedMapOf<String, CHDevices>()
     val peripheralSettings = PeripheralSettings(this, scope)
     val hubSettings = HubSettings(this, scope)
@@ -298,7 +295,6 @@ class BleController(
                 put(row)
             }
         }
-        publish(rows)
         observers.toList().forEach { it(rows) }
     }
 

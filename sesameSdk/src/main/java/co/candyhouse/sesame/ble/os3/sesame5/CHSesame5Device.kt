@@ -5,7 +5,6 @@ import co.candyhouse.sesame.ble.CHDeviceStatus
 import co.candyhouse.sesame.ble.DeviceSegmentType
 import co.candyhouse.sesame.ble.NSError
 import co.candyhouse.sesame.ble.SSM3PublishPayload
-import co.candyhouse.sesame.ble.SSM3ResponsePayload
 import co.candyhouse.sesame.ble.SesameItemCode
 import co.candyhouse.sesame.ble.SesameResultCode
 import co.candyhouse.sesame.ble.historyTagBLE
@@ -15,7 +14,6 @@ import co.candyhouse.sesame.ble.os3.base.SesameOS3Payload
 import co.candyhouse.sesame.utils.CHEmpty
 import co.candyhouse.sesame.utils.CHResult
 import co.candyhouse.sesame.utils.CHResultState
-import co.candyhouse.sesame.utils.EccKey
 import co.candyhouse.sesame.utils.L
 import co.candyhouse.sesame.utils.toHexString
 import co.candyhouse.sesame.utils.toReverseBytes
@@ -125,25 +123,10 @@ internal class CHSesame5Device : CHSesameOS3LockBase(), CHSesame5 {
         }
     }
 
-    override fun onHistoryReceived(historyData: ByteArray) {}
-
-    override fun onHistoryReceivedInternal(historyData: ByteArray) {
-        onHistoryReceived(historyData)
-    }
-
-    override fun handleRegisterResponse(
-        registerRes: SSM3ResponsePayload,
-        serverSecret: String,
-        result: CHResult<CHEmpty>
-    ) {
-        mechStatus = CHSesame5MechStatus(registerRes.payload.sliceArray(0..6))
-        mechSetting = CHSesame5MechSettings(registerRes.payload.sliceArray(7..12))
-        val eccPublicKeyFromSS5 = registerRes.payload.sliceArray(13..76)
-        val ecdhSecret = EccKey.ecdh(eccPublicKeyFromSS5)
-        val deviceSecret = ecdhSecret.sliceArray(0..15).toHexString()
-
-        saveDeviceAndCipher(deviceSecret, serverSecret, result)
-        deviceStatus = if (mechStatus?.isInLockRange == true) CHDeviceStatus.Locked else CHDeviceStatus.Unlocked
+    override fun registrationSecret(payload: ByteArray): ByteArray {
+        val secret = super.registrationSecret(payload)
+        if (payload.size >= 77) mechSetting = CHSesame5MechSettings(payload.sliceArray(7..12))
+        return secret
     }
 
     override fun handleDevicePublish(receivePayload: SSM3PublishPayload) {
@@ -162,7 +145,6 @@ internal class CHSesame5Device : CHSesameOS3LockBase(), CHSesame5 {
 
             SesameItemCode.OPS_CONTROL.value -> {
                 opsSetting = CHSesame5OpsSettings(receivePayload.payload)
-                L.d("switch", "[ss5][opsSecond]:${opsSetting!!.opsLockSecond}")
             }
         }
     }

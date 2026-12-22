@@ -1,62 +1,35 @@
 package co.candyhouse.sesame.ble.os2.bike
 
-import android.Manifest
 import android.annotation.SuppressLint
 import android.bluetooth.BluetoothDevice
-import android.bluetooth.BluetoothGatt
-import android.bluetooth.BluetoothGattCallback
-import android.bluetooth.BluetoothGattCharacteristic
-import android.bluetooth.BluetoothGattDescriptor
-import android.bluetooth.BluetoothProfile
-import android.content.pm.PackageManager
-import co.candyhouse.sesame.ble.CHBleManager
-import co.candyhouse.sesame.ble.CHBleManager.appContext
-import co.candyhouse.sesame.ble.CHBleManager.bluetoothAdapter
 import co.candyhouse.sesame.ble.CHBleSupport
-import co.candyhouse.sesame.ble.CHDevice
 import co.candyhouse.sesame.ble.CHDeviceLoginStatus
 import co.candyhouse.sesame.ble.CHDeviceStatus
 import co.candyhouse.sesame.ble.CHDeviceUtil
-import co.candyhouse.sesame.ble.CHProductModel
-import co.candyhouse.sesame.ble.CHScanStatus
 import co.candyhouse.sesame.ble.CHadv
 import co.candyhouse.sesame.ble.DeviceSegmentType
 import co.candyhouse.sesame.ble.NSError
 import co.candyhouse.sesame.ble.SSM2OpCode
-import co.candyhouse.sesame.ble.SSM2ResponsePayload
 import co.candyhouse.sesame.ble.SSM3PublishPayload
-import co.candyhouse.sesame.ble.Sesame2Chracs
-import co.candyhouse.sesame.ble.SesameBleTransmit
 import co.candyhouse.sesame.ble.SesameItemCode
-import co.candyhouse.sesame.ble.SesameNotifypayload
 import co.candyhouse.sesame.ble.SesameResultCode
 import co.candyhouse.sesame.ble.createHistag
 import co.candyhouse.sesame.ble.isBleAvailable
 import co.candyhouse.sesame.ble.os2.base.CHSesameOS2
 import co.candyhouse.sesame.ble.os2.base.SSM2Payload
 import co.candyhouse.sesame.ble.os2.base.SesameOS2BleCipher
-import co.candyhouse.sesame.ble.os2.base.SesameOS2ResponseCallback
 import co.candyhouse.sesame.ble.os2.bot.CHSesameBotMechSettings
 import co.candyhouse.sesame.ble.os2.bot.CHSesameBotMechStatus
-import co.candyhouse.sesame.ble.os2.sesame2.CHError
+import co.candyhouse.sesame.utils.AesCmac
 import co.candyhouse.sesame.utils.CHEmpty
 import co.candyhouse.sesame.utils.CHResult
 import co.candyhouse.sesame.utils.CHResultState
 import co.candyhouse.sesame.utils.EccKey
-import co.candyhouse.sesame.utils.L
-import co.candyhouse.sesame.utils.aescmac.AesCmac
-import co.candyhouse.sesame.utils.base64Encode
-import co.candyhouse.sesame.utils.base64decodeByteArray
 import co.candyhouse.sesame.utils.hexStringToByteArray
 import co.candyhouse.sesame.utils.isInternetAvailable
 import co.candyhouse.sesame.utils.toBigLong
 import co.candyhouse.sesame.utils.toHexString
 import co.candyhouse.sesame.utils.toUInt32ByteArray
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers.IO
-import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.launch
-import java.util.UUID
 
 @SuppressLint("MissingPermission")
 internal class CHSesameBikeDevice() : CHSesameOS2(), CHSesameBike, CHDeviceUtil {
@@ -85,115 +58,9 @@ internal class CHSesameBikeDevice() : CHSesameOS2(), CHSesameBike, CHDeviceUtil 
             }
         }
 
-    override fun connect(result: CHResult<CHEmpty>) {
-        if (appContext.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
-            if (CHBleManager.mScanning == CHScanStatus.BleClose) {
-                result.invoke(Result.failure(CHError.BleUnauth.value))
-                return
-            }
-        }
-
-        if (CHBleManager.mScanning == CHScanStatus.BleClose) {
-            result.invoke(Result.failure(CHError.BlePoweroff.value))
-            return
-        }
-        if (deviceStatus != CHDeviceStatus.ReceivedAdV) {
-            result.invoke(Result.failure(CHError.Noble.value))
-            return
-        }
-
-        if (isNeedAuthFromServer == true && !isInternetAvailable()) {
-            deviceStatus = CHDeviceStatus.WaitingForAuth
-            return
-        }
-
-        if (CHBleManager.connectR.indexOf(advertisement?.device?.address) == -1) {
-            CHBleManager.connectR.add(advertisement!!.device.address)
-        } else return
-
-        deviceStatus = CHDeviceStatus.BleConnecting
-        result.invoke(Result.success(CHResultState.CHResultStateBLE(CHEmpty())))
-
-        bluetoothAdapter.getRemoteDevice(advertisement!!.device.address)
-            .connectGatt(appContext, false, mBluetoothGattCallback, BluetoothDevice.TRANSPORT_LE)
-    }
-
-    private val mBluetoothGattCallback: BluetoothGattCallback = object : BluetoothGattCallback() {
-        override fun onCharacteristicChanged(gatt: BluetoothGatt?, characteristic: BluetoothGattCharacteristic?) {
-            super.onCharacteristicChanged(gatt, characteristic)
-            val ssmSay = gattRxBuffer.feed(characteristic!!.value)
-            if (ssmSay?.first == DeviceSegmentType.cipher) {
-                parceNotifyPayload(cipher!!.decrypt(ssmSay.second))
-            }
-            if (ssmSay?.first == DeviceSegmentType.plain) {
-                parceNotifyPayload(ssmSay.second)
-            }
-        }
-
-        private fun parceNotifyPayload(palntext: ByteArray) {
-            val ssm2notify = SesameNotifypayload(palntext)//1
-            if (ssm2notify.notifyOpCode == SSM2OpCode.publish) {
-                val ssm2pubPayload = SSM3PublishPayload(ssm2notify.payload)
-                onGattSesamePublish(ssm2pubPayload)
-            }
-            if (ssm2notify.notifyOpCode == SSM2OpCode.response) {
-                val ssm2responsePayload = SSM2ResponsePayload(ssm2notify.payload)
-                onGattSesameResponse(ssm2responsePayload)
-            }
-        }
-
-        override fun onCharacteristicWrite(gatt: BluetoothGatt?, characteristic: BluetoothGattCharacteristic?, status: Int) {
-            super.onCharacteristicWrite(gatt, characteristic, status)
-            transmit()
-        }
-
-        override fun onServicesDiscovered(gatt: BluetoothGatt?, status: Int) {
-            super.onServicesDiscovered(gatt, status)
-            for (service in gatt?.services!!) {
-                if (service.uuid == Sesame2Chracs.uuidService01) {
-                    for (charc in service.characteristics) {
-                        if (charc.uuid == Sesame2Chracs.uuidChr02) {
-                            mCharacteristic = charc
-                        }
-
-                        if (charc.uuid == Sesame2Chracs.uuidChr03) {
-                            gatt.setCharacteristicNotification(charc, true)
-                            val descriptor = charc.getDescriptor(UUID.fromString("00002902-0000-1000-8000-00805f9b34fb"))
-                            descriptor.setValue(BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE)
-                            gatt.writeDescriptor(descriptor)
-                        }
-                    }
-                }
-            }
-        }
-
-        override fun onConnectionStateChange(gatt: BluetoothGatt, status: Int, newState: Int) {
-            super.onConnectionStateChange(gatt, status, newState)
-            if (newState == BluetoothProfile.STATE_CONNECTED) {
-                deviceStatus = CHDeviceStatus.DiscoverServices
-                mBluetoothGatt = gatt
-                gatt.discoverServices()
-            } else {
-                gatt.close()
-                advertisement = null
-                mBluetoothGatt = null
-                CHBleManager.connectR.remove(gatt.device.address)
-            }
-        }
-    }
-
-    private fun onGattSesameResponse(ssm2ResponsePayload: SSM2ResponsePayload) {
-        CoroutineScope(IO).launch {
-            semaphore.receive().invoke(ssm2ResponsePayload)
-        }
-    }
-
-    private fun onGattSesamePublish(receivePayload: SSM3PublishPayload) {
+    override fun onGattSesamePublish(receivePayload: SSM3PublishPayload) {
         if (receivePayload.cmdItCode == SesameItemCode.login.value) {
             val loginResponse = SSMBotLoginResponsePayload(receivePayload.payload)
-
-            sendEncryptCommand(SSM2Payload(SSM2OpCode.update, SesameItemCode.timePhone, System.currentTimeMillis().toUInt32ByteArray())) { }
-
             mechStatus = loginResponse.SSMBotMechStatus
             deviceStatus = if (mechStatus!!.isInLockRange) CHDeviceStatus.Locked else CHDeviceStatus.Unlocked
 
@@ -206,12 +73,7 @@ internal class CHSesameBikeDevice() : CHSesameOS2(), CHSesameBike, CHDeviceUtil 
                     val appPublicKeyBytes = EccKey.getPubK().hexStringToByteArray()
                     val sessionToken = mAppToken + mSesameToken
                     val signPayload = userIdx + appPublicKeyBytes + sessionToken
-                    CHBleSupport.backend.signGuestKey(deviceId.toString().uppercase(), signPayload.toHexString(), sesame2KeyData!!.secretKey) {
-                        it.onSuccess {
-                            login(it.data)
-                        }
-                        it.onFailure {}
-                    }
+                    loginWithServerSign(signPayload.toHexString())
                 } else {
                     login()
                 }
@@ -242,7 +104,6 @@ internal class CHSesameBikeDevice() : CHSesameOS2(), CHSesameBike, CHDeviceUtil 
     }
 
     override fun login(token: String?) {
-        semaphore = Channel(capacity = 1)
         deviceStatus = CHDeviceStatus.BleLogining
         val secret = sesame2KeyData!!.secretKey.hexStringToByteArray()
         val userIdx = sesame2KeyData!!.keyIndex.hexStringToByteArray()
@@ -262,8 +123,13 @@ internal class CHSesameBikeDevice() : CHSesameOS2(), CHSesameBike, CHDeviceUtil 
         val loginPayload = userIdx + devicePublicKeyBytes + mAppToken + sessionAuth!!.sliceArray(0..3)
         cipher = SesameOS2BleCipher(sessionKey!!, sessionToken)
         val cmd = SSM2Payload(SSM2OpCode.sync, SesameItemCode.login, loginPayload)
-        sendPlainCommand(cmd) { ssm2ResponsePayload ->
-            if (ssm2ResponsePayload.cmdItCode == SesameItemCode.login.value && ssm2ResponsePayload.cmdResultCode == SesameResultCode.success.value) {
+        sendEncryptCommand(cmd, DeviceSegmentType.plain) { ssm2ResponsePayload ->
+            // 登录失败就断开，等下一条广播重连。
+            if (ssm2ResponsePayload.cmdResultCode != SesameResultCode.success.value) {
+                link?.close()
+                return@sendEncryptCommand
+            }
+            if (ssm2ResponsePayload.cmdItCode == SesameItemCode.login.value) {
                 val loginResponse = SSMBotLoginResponsePayload(ssm2ResponsePayload.payload)
                 val currentTimestamp = System.currentTimeMillis() / 1000
                 val timeError = currentTimestamp.minus(loginResponse.systemTime)
@@ -280,86 +146,17 @@ internal class CHSesameBikeDevice() : CHSesameOS2(), CHSesameBike, CHDeviceUtil 
         if (!isBleAvailable(result)) return
 
         sendEncryptCommand(SSM2Payload(SSM2OpCode.read, SesameItemCode.versionTag, byteArrayOf())) { res ->
+            if (res.cmdResultCode != SesameResultCode.success.value) {
+                result.invoke(Result.failure(NSError(res.cmdResultCode.toString(), "CBCentralManager", res.cmdResultCode.toInt())))
+                return@sendEncryptCommand
+            }
             val versionTag = String(res.payload.sliceArray(4..15))
             result.invoke(Result.success(CHResultState.CHResultStateBLE(versionTag)))
             CHBleSupport.backend.updateDeviceFirmwareVersion(deviceId.toString().uppercase(), versionTag) {}
         }
     }
 
-    override fun register(resultRegister: CHResult<CHEmpty>) {
-        if (deviceStatus != CHDeviceStatus.ReadyToRegister) {
-            resultRegister.invoke(Result.failure(NSError("Busy", "CBCentralManager", 7)))
-            return
-        }
-        semaphore = Channel(capacity = 1)
-        sendPlainCommand(SSM2Payload(SSM2OpCode.read, SesameItemCode.IRER, byteArrayOf())) { IRRes ->
-            val ER = IRRes.payload.drop(16).toByteArray().toHexString()
-
-            L.d("hcia", "註冊請求開始 ==> deviceStatus:" + deviceStatus + " deviceId:" + deviceId)
-            deviceStatus = CHDeviceStatus.Registering
-
-            CHBleSupport.backend.registerOs2(
-                deviceId.toString(),
-                EccKey.getRegisterAK(),
-                mSesameToken.base64Encode(),
-                ER,
-                advertisement!!.productModel!!.productType().toString()
-            ) { apiResult ->
-                apiResult.fold(
-                    onSuccess = { state ->
-                        val registerSesame1 = state.data
-                        val sig1 = registerSesame1.signature.base64decodeByteArray().sliceArray(0..3)
-                        val appPubKey = EccKey.getPubK().hexStringToByteArray()
-                        val serverToken = registerSesame1.token.base64decodeByteArray()
-                        val sesamePublicKey = registerSesame1.publicKey.base64decodeByteArray()
-                        val ecdhSecret = EccKey.ecdh(sesamePublicKey)
-                        val ecdhSecretPre16 = ecdhSecret.sliceArray(0..15)
-                        val payload = sig1 + appPubKey + serverToken
-
-                        val cmd = SSM2Payload(SSM2OpCode.create, SesameItemCode.registration, payload)
-                        L.d("hcia", "註冊指令==>")
-                        val sessionToken = serverToken + mSesameToken
-                        val registerKey = AesCmac(ecdhSecretPre16, 16).computeMac(sessionToken)
-                        val ownerKey = AesCmac(registerKey!!, 16).computeMac("owner_key".toByteArray())
-                        val sessionKey = AesCmac(registerKey, 16).computeMac(sessionToken)
-
-                        cipher = SesameOS2BleCipher(sessionKey!!, sessionToken)
-                        sendPlainCommand(cmd) { result ->
-                            val candyDevice = CHDevice(
-                                deviceId.toString(), CHProductModel.BiKeLock.deviceModel(),//sesame_2
-                                null, "0000", ownerKey!!.toHexString(), sesamePublicKey.toHexString()
-                            )
-                            sesame2KeyData = candyDevice
-
-                            CHBleSupport.keys.insert(candyDevice) {
-                                resultRegister.invoke(Result.success(CHResultState.CHResultStateBLE(CHEmpty())))
-
-                            }
-                            L.d("hcia", "<===我成功註冊腳車了 device_id::" + deviceId)
-                        }
-                    },
-                    onFailure = { err ->
-                        resultRegister.invoke(Result.failure(err))
-                    }
-                )
-            }
-        }
-    }
-
-    override fun reset(result: CHResult<CHEmpty>) {
-        if (!isBleAvailable(result)) return
-
-        sendEncryptCommand(SSM2Payload(SSM2OpCode.delete, SesameItemCode.registration, byteArrayOf())) { res ->
-            if (res.cmdResultCode == SesameResultCode.success.value) {
-                dropKey(result)
-            } else {
-                result.invoke(Result.failure(NSError(res.cmdResultCode.toString(), "CBCentralManager", res.cmdResultCode.toInt())))
-            }
-        }
-    }
-
     override fun updateFirmware(result: CHResult<BluetoothDevice>) {
-        L.d("hcia", "啟動dfu" + deviceStatus + " " + isRegistered)
         if (isRegistered) {
             if (!isBleAvailable(result)) return
             sendEncryptCommand(SSM2Payload(SSM2OpCode.update, SesameItemCode.enableDFU, "01".hexStringToByteArray())) { res ->
@@ -370,7 +167,7 @@ internal class CHSesameBikeDevice() : CHSesameOS2(), CHSesameBike, CHDeviceUtil 
                 }
             }
         } else {
-            sendPlainCommand(SSM2Payload(SSM2OpCode.update, SesameItemCode.enableDFU, "01".hexStringToByteArray())) { res ->
+            sendEncryptCommand(SSM2Payload(SSM2OpCode.update, SesameItemCode.enableDFU, "01".hexStringToByteArray()), DeviceSegmentType.plain) { res ->
                 if (res.cmdResultCode == SesameResultCode.success.value) {
                     result.invoke(Result.success(CHResultState.CHResultStateBLE(advertisement?.device!!)))
                 } else {
@@ -380,42 +177,10 @@ internal class CHSesameBikeDevice() : CHSesameOS2(), CHSesameBike, CHDeviceUtil 
         }
     }
 
-    private fun sendPlainCommand(payload: SSM2Payload, onResponse: SesameOS2ResponseCallback) {
-        CoroutineScope(IO).launch {
-            semaphore.send(onResponse)
-            sendCommand(SesameBleTransmit(DeviceSegmentType.plain, payload.toDataWithHeader()))
-        }
-    }
-
-    private fun sendEncryptCommand(payload: SSM2Payload, onResponse: SesameOS2ResponseCallback) {
-        CoroutineScope(IO).launch {
-            semaphore.send(onResponse)
-            val cipherText = cipher!!.encrypt(payload.toDataWithHeader())
-            sendCommand(SesameBleTransmit(DeviceSegmentType.cipher, cipherText))
-        }
-    }
-
-    private fun sendCommand(txClosure: SesameBleTransmit) {
-        CoroutineScope(IO).launch {
-            gattTxBuffer = txClosure
-            transmit()
-        }
-    }
-
-    private fun transmit() {
-        if (mCharacteristic == null) {
-            return
-        }
-        val data = gattTxBuffer?.getChunk() ?: return
-        mCharacteristic?.value = data
-        mBluetoothGatt?.writeCharacteristic(mCharacteristic)
-    }
 }
 
 internal class SSMBotLoginResponsePayload(loginPayload: ByteArray) {
     var systemTime = loginPayload.sliceArray(0..3).toBigLong()
-    var fw_version = loginPayload[4]
-    val historyCnt: Byte = loginPayload[6]
     val mech_setting_t = loginPayload.sliceArray(8..19)
     val mech_status_t = loginPayload.sliceArray(20..27)
     var SSMBotMechStatus = CHSesameBotMechStatus(mech_status_t)

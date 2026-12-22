@@ -21,6 +21,8 @@ import co.candyhouse.app.data.auth.RestoreKey
 import co.candyhouse.app.media.MediaSaver
 import co.candyhouse.app.ui.AppAppearance
 import co.candyhouse.app.ui.AppRoute
+import co.candyhouse.app.ui.ExternalPage
+import co.candyhouse.app.ui.SystemAuth
 import co.candyhouse.app.util.AppIdentity
 import co.candyhouse.app.util.toKeyJson
 import co.candyhouse.sesame.utils.L
@@ -44,6 +46,8 @@ class NativeRequestHandler(
     private val notificationSettings: () -> Unit,
     private val openWebPage: (String) -> Unit,
     private val openExternal: (String) -> Unit,
+    private val externalPage: ExternalPage? = null,
+    private val openAuth: (suspend (String, String) -> JSONObject)? = null,
     private val requestLocationPermission: () -> Unit = { error("Location permission requires an Activity") },
     private val openAppSettings: () -> Unit = { error("App settings require an Activity") },
     private val locationDisclosure: (Boolean) -> Unit = {},
@@ -80,15 +84,19 @@ class NativeRequestHandler(
                 "home.session" -> {
                     keyHandoff.initialize()
                     reply(
-                        true, JSONObject().put("token", JSONObject.NULL)
-                            .put("signedIn", false)
-                            .put("language", language())
+                        true, JSONObject().put("language", language())
                             .put("guestIdentityId", AppIdentity.get(context))
-                            .put("capabilities", JSONArray(if (RestoreKey.supported(context)) CAPABILITIES + "restoreKey" else CAPABILITIES))
+                            .put("capabilities", JSONArray(CAPABILITIES).apply {
+                                if (RestoreKey.supported(context)) put("restoreKey")
+                                if (openAuth != null) put("systemAuth")
+                                if (externalPage != null) put("shopAuth")
+                            })
                     )
                 }
 
                 "home.retireSession" -> {
+                    externalPage?.closeShop()
+                    if (openAuth != null) SystemAuth.cancel()
                     keyHandoff.clearSavedScope()
                     // Drain the previous account's BLE list before acknowledging the switch.
                     ble.accept(JSONArray(), null).join()
@@ -213,6 +221,30 @@ class NativeRequestHandler(
                     notificationSettings(); reply(true)
                 }
 
+                "home.auth.open" -> reply(true, checkNotNull(openAuth)(json.get("url") as String, json.get("state") as String))
+
+                "home.auth.cancel" -> {
+                    checkNotNull(openAuth)
+                    reply(true, JSONObject().put("cancelled", SystemAuth.cancel(json.get("state") as String)))
+                }
+
+                "home.shop.open" -> checkNotNull(externalPage).openShop(json.get("store") as String, json.get("visit") as String) { id, error ->
+                    if (id != null) reply(true, JSONObject().put("id", id)) else reply(false, error = error)
+                }
+
+                "home.shop.exchange" -> {
+                    val opened = checkNotNull(externalPage).exchange(
+                        json.get("store") as String, json.get("visit") as String, json.get("id") as String, json.get("path") as String,
+                        if (json.has("handoff")) json.get("handoff") as String else null
+                    )
+                    if (opened) reply(true, JSONObject().put("opened", true)) else reply(false, error = "shop_cancelled")
+                }
+
+                "home.shop.cancel" -> {
+                    val cancelled = checkNotNull(externalPage).closeShop(json.get("visit") as String)
+                    reply(true, JSONObject().put("cancelled", cancelled))
+                }
+
                 "home.openWebPage" -> {
                     openWebPage(json.getString("url")); reply(true)
                 }
@@ -229,12 +261,12 @@ class NativeRequestHandler(
             }
         }.onFailure {
             if (it is CancellationException) throw it
-            reply(false, null, if (it is MediaSaver.PermissionDenied || it is RestoreKey.Failure) it.message else "Native request failed; retry when connected")
+            reply(false, null, if (it is MediaSaver.PermissionDenied || it is RestoreKey.Failure || it is SystemAuth.Failure) it.message else "Native request failed; retry when connected")
         }
     }
 
     private companion object {
         // Biz assumes nfc + widget when this list is absent; keep them when adding new entries.
-        val CAPABILITIES = listOf("nfc", "widget", "saveImage", "saveVideo")
+        val CAPABILITIES = listOf("nfc", "widget")
     }
 }

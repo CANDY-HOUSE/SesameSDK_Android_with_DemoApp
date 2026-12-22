@@ -4,7 +4,7 @@ import co.candyhouse.sesame.ble.CHDevices
 import co.candyhouse.sesame.ble.SSM3PublishPayload
 import co.candyhouse.sesame.ble.SesameItemCode
 import co.candyhouse.sesame.ble.os3.biometric.CHSesameBiometricDevice
-import co.candyhouse.sesame.ble.os3.biometric.capability.baseCapbale.CHEventHandler
+import co.candyhouse.sesame.ble.os3.biometric.capability.baseCapable.CHEventHandler
 import co.candyhouse.sesame.ble.os3.biometric.isRemote
 import co.candyhouse.sesame.ble.os3.biometric.parseData.CHRemoteNanoTriggerSettings
 

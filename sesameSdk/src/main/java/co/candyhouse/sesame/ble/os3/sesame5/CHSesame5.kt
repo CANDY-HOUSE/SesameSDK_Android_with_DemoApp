@@ -1,13 +1,13 @@
 package co.candyhouse.sesame.ble.os3.sesame5
 
-import co.candyhouse.sesame.ble.CHSesameLock
+import co.candyhouse.sesame.ble.CHSesameOS3Lock
 import co.candyhouse.sesame.ble.CHSesameProtocolMechStatus
 import co.candyhouse.sesame.utils.CHEmpty
 import co.candyhouse.sesame.utils.CHResult
 import co.candyhouse.sesame.utils.bytesToShort
 import co.candyhouse.sesame.utils.bytesToUShort
 
-interface CHSesame5 : CHSesameLock {
+interface CHSesame5 : CHSesameOS3Lock {
     var mechSetting: CHSesame5MechSettings?
     var opsSetting: CHSesame5OpsSettings?
     fun lock(historytag: ByteArray? = null, result: CHResult<CHEmpty>)
@@ -17,8 +17,7 @@ interface CHSesame5 : CHSesameLock {
     fun configureLockPosition(lockTarget: Short, unlockTarget: Short, result: CHResult<CHEmpty>)
     fun autolock(delay: Int, result: CHResult<Int>)
     fun opSensorControl(isEnable: Int, result: CHResult<Int>)
-    fun onHistoryReceived(historyData: ByteArray) {}
-    fun sendAdvProductTypeCommand(data: ByteArray, result: CHResult<CHEmpty>) {}
+    fun sendAdvProductTypeCommand(data: ByteArray, result: CHResult<CHEmpty>)
 }
 
 class CHSesame5MechStatus(override val data: ByteArray) : CHSesameProtocolMechStatus {
@@ -26,9 +25,6 @@ class CHSesame5MechStatus(override val data: ByteArray) : CHSesameProtocolMechSt
     override val target: Short? = if ((bytesToShort(data[2], data[3]).toInt() == -32768)) null else bytesToShort(data[2], data[3])
     private val flags = data[6].toInt()
     override var isInLockRange: Boolean = flags and 2 > 0
-    override var isCritical: Boolean? = flags and 8 > 0
-    override var isStop: Boolean? = flags and 16 > 0
-    override var isBatteryCritical: Boolean = flags and 32 > 0
 }
 
 class CHSesame5MechSettings(data: ByteArray) {

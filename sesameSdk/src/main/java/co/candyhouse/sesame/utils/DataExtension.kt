@@ -40,7 +40,6 @@ internal fun String.noHashtoUUID(): UUID? {
 }
 
 fun ByteArray.toHexString() = joinToString("") { "%02x".format(it) }
-fun ByteArray.HexLog() = joinToString("") { " %02X".format(it) } + " [" + this.size + "bytes]"
 
 internal fun ByteArray.base64Encode(): String {
     val ss = Base64.encode(this.clone(), Base64.DEFAULT)
@@ -64,17 +63,6 @@ internal fun ByteArray.toBigLong(): Long {
     return this.reversedArray().toHexString().toLong(16)
 }
 
-
-internal fun ByteArray.toCutedHistag(): ByteArray? {
-    val tagcount = this[0]
-    L.d("hcia", "this:" + this.toHexString())
-    L.d("hcia", "tagcount.toInt():" + tagcount.toInt())
-    if (tagcount.toInt() == 0) {
-        return null
-    } else {
-        return this.sliceArray(1..tagcount.toInt())
-    }
-}
 
 internal fun ByteArray.toInt(): Int {
     var result: Int = 0
@@ -112,9 +100,7 @@ internal fun Long.toBytes(isBigEndian: Boolean = false): ByteArray {
         val b = testLong.toByte()
         bytes += b
         testLong = testLong.shr(Byte.SIZE_BITS)
-//            L.d("hcia", "index:" + index)
     }
-//    L.d("hcia", "bytes:" + bytes.toHexString())
     return if (isBigEndian) {
         bytes.reversedArray()
     } else {
@@ -138,32 +124,4 @@ internal fun Long.toUInt32ByteArray(): ByteArray {
     bytes[1] = ((tmp ushr 16) and 0xFFFF).toByte()
     bytes[0] = ((tmp ushr 24) and 0xFFFF).toByte()
     return bytes.reversedArray()
-}
-
-internal fun Long.toUInt24ByteArray(): ByteArray {
-//    ["🧕 initialize", 1605929466.48249, 1605929466, "fa89b85f"]
-    val tmp = this / 1000
-    val bytes = ByteArray(3)
-//    bytes[3] = (tmp and 0xFFFF).toByte()
-    bytes[2] = ((tmp ushr 8) and 0xFFFF).toByte()
-    bytes[1] = ((tmp ushr 16) and 0xFFFF).toByte()
-    bytes[0] = ((tmp ushr 24) and 0xFFFF).toByte()
-    return bytes.reversedArray()
-}
-
-fun String.uuidToBytes(): ByteArray {
-    val bytes = ByteArray(16)
-    var byteIndex = 0
-    var charIndex = 0
-
-    while (charIndex < length) {
-        if (this[charIndex] != '-') {
-            bytes[byteIndex++] = ((this[charIndex].digitToInt(16) shl 4) +
-                    this[charIndex + 1].digitToInt(16)).toByte()
-            charIndex += 2
-        } else {
-            charIndex++
-        }
-    }
-    return bytes
 }

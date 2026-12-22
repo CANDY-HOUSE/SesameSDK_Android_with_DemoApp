@@ -1,6 +1,6 @@
 package co.candyhouse.sesame.ble.os3.biometric.capability.passcode
 
-import co.candyhouse.sesame.ble.os3.biometric.capability.baseCapbale.CHCapabilityHost
+import co.candyhouse.sesame.ble.os3.biometric.capability.baseCapable.CHCapabilityHost
 import co.candyhouse.sesame.utils.CHEmpty
 import co.candyhouse.sesame.utils.CHResult
 
@@ -12,7 +12,6 @@ interface CHPassCodeCapable {
     fun keyBoardPassCodeAdd(id: ByteArray, hexName: String, result: CHResult<CHEmpty>)
     fun keyBoardPassCodeBatchAdd(data: ByteArray, progressCallback: ((current: Int, total: Int) -> Unit)? = null, result: CHResult<CHEmpty>)
     fun keyBoardPassCodeDelete(keyBoardPassCodeID: String, deviceId: String, result: CHResult<CHEmpty>)
-    fun keyBoardPassCodeMove(keyBoardPassCodeID: String, touchProUUID: String, result: CHResult<CHEmpty>)
     fun keyBoardPassCodeModeGet(result: CHResult<Byte>)
     fun keyBoardPassCodeModeSet(mode: Byte, result: CHResult<CHEmpty>)
 

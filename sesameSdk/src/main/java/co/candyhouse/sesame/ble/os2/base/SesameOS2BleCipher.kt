@@ -21,15 +21,14 @@ internal class SesameOS2BleCipher(private var sessionKey: ByteArray, var session
 
     internal fun decrypt(ciphertext: ByteArray): ByteArray {
         val nonce = decryptCounter.toDecryCounter() + sessionToken
-//        L.d("hcia", "nonce:" + nonce.toHexString())
-//        L.d("hcia", "sessionKey:" + sessionKey.toHexString())
-        decryptCounter = decryptCounter.inc() and Long.MAX_VALUE
         val aesKeys = SecretKeySpec(sessionKey, "AES")
         val ivParameterSpec = GCMParameterSpec(32, nonce)
         val cipher: Cipher = Cipher.getInstance("AES/CCM/NoPadding", "BC")
         cipher.init(Cipher.DECRYPT_MODE, aesKeys, ivParameterSpec)
         cipher.updateAAD(byteArrayOf(0))
-        return cipher.doFinal(ciphertext)
+        val plaintext = cipher.doFinal(ciphertext)
+        decryptCounter = decryptCounter.inc() and Long.MAX_VALUE
+        return plaintext
     }
 
 }
@@ -43,7 +42,6 @@ internal fun Long.toEncryCounter(): ByteArray {
         bytes += b
         testLong = testLong.shr(Byte.SIZE_BITS)
     }
-//    L.d("hcia", "bytes:" + bytes.toHexString())
     return bytes
 }
 

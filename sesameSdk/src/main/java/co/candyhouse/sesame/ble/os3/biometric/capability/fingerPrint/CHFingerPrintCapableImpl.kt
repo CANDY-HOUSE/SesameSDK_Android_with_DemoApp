@@ -2,8 +2,8 @@ package co.candyhouse.sesame.ble.os3.biometric.capability.fingerPrint
 
 import co.candyhouse.sesame.ble.SesameItemCode
 import co.candyhouse.sesame.ble.os3.base.SesameOS3Payload
-import co.candyhouse.sesame.ble.os3.biometric.capability.baseCapbale.CHAutoInitCapabilityImpl
-import co.candyhouse.sesame.ble.os3.biometric.capability.baseCapbale.CHCapabilityHost
+import co.candyhouse.sesame.ble.os3.biometric.capability.baseCapable.CHAutoInitCapabilityImpl
+import co.candyhouse.sesame.ble.os3.biometric.capability.baseCapable.CHCapabilityHost
 import co.candyhouse.sesame.utils.CHEmpty
 import co.candyhouse.sesame.utils.CHResult
 import co.candyhouse.sesame.utils.CHResultState

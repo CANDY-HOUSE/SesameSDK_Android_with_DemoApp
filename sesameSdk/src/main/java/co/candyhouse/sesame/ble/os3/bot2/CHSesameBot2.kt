@@ -1,6 +1,6 @@
 package co.candyhouse.sesame.ble.os3.bot2
 
-import co.candyhouse.sesame.ble.CHSesameLock
+import co.candyhouse.sesame.ble.CHSesameOS3Lock
 import co.candyhouse.sesame.ble.CHSesameProtocolMechStatus
 import co.candyhouse.sesame.utils.CHEmpty
 import co.candyhouse.sesame.utils.CHResult
@@ -26,13 +26,6 @@ data class Bot2Action(
     val action: BotActionType,
     val time: UByte
 )
-
-/**
- * 结构体转 ByteArray
- */
-fun Bot2Action.toByteArray(): ByteArray {
-    return byteArrayOf(action.value.toByte(), time.toByte())
-}
 
 /**
  * 脚本结构
@@ -67,18 +60,6 @@ data class CHSesamebot2Event(
             return event
         }
     }
-
-    fun toByteArray(): ByteArray {
-        val result = mutableListOf<Byte>()
-        result.add(nameLength.toByte())
-        val nameData = name + ByteArray(20 - name.size)
-        result.addAll(nameData.toList())
-        result.add(actionLength!!.toByte())
-        actions?.forEach { action ->
-            result.addAll(action.toByteArray().toList())
-        }
-        return result.toByteArray()
-    }
 }
 
 /**
@@ -110,18 +91,16 @@ data class CHSesamebot2Status(
     }
 }
 
-interface CHSesameBot2 : CHSesameLock {
+interface CHSesameBot2 : CHSesameOS3Lock {
     var scripts: CHSesamebot2Status
     fun click(index: UByte? = null, historytag: ByteArray? = null, result: CHResult<CHEmpty>)
     fun sendClickScript(index: UByte, script: ByteArray, result: CHResult<CHEmpty>)
     fun selectScript(index: UByte, result: CHResult<CHEmpty>)
     fun getCurrentScript(index: UByte?, result: CHResult<CHSesamebot2Event>)
     fun getScriptNameList(result: CHResult<CHSesamebot2Status>)
-    fun onHistoryReceived(historyData: ByteArray) {}
 }
 
 class CHSesameBot2MechStatus(override val data: ByteArray) : CHSesameProtocolMechStatus {
     private val flags = data[2].toInt()
     override var isInLockRange: Boolean = flags and 2 > 0
-    override var isStop: Boolean? = flags and 4 > 0
 }

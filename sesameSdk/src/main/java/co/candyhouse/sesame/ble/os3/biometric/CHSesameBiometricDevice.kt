@@ -3,7 +3,7 @@ package co.candyhouse.sesame.ble.os3.biometric
 import androidx.lifecycle.LiveData
 import co.candyhouse.sesame.ble.CHDevices
 import co.candyhouse.sesame.ble.CHSesameConnector
-import co.candyhouse.sesame.ble.os3.biometric.capability.baseCapbale.CHCapabilityHost
+import co.candyhouse.sesame.ble.os3.biometric.capability.baseCapable.CHCapabilityHost
 import co.candyhouse.sesame.ble.os3.biometric.parseData.CHRemoteNanoTriggerSettings
 import co.candyhouse.sesame.utils.Event
 
@@ -20,7 +20,7 @@ interface CHSesameBiometricDevice : CHSesameConnector, CHCapabilityHost {
     fun login(token: String?)
     fun getSSM2KeysLiveData(): LiveData<Map<String, ByteArray>>?
     fun getSSM2SlotFullLiveData(): LiveData<Event<Boolean>>?
-    fun getSSM2SupportLiveDataLiveData(): LiveData<Event<Boolean>>?
+    fun getSSM2SupportLiveData(): LiveData<Event<Boolean>>?
     fun getRadarReceiveLiveData(): LiveData<Event<ByteArray>>?
 }
 
@@ -56,42 +56,6 @@ object DeviceProfiles {
     val SESAME_FACE_PRO_AI = setOf(BiometricCapability.PASSCODE, BiometricCapability.PALM, BiometricCapability.FACE)
 }
 
-fun CHDevices.hasBiometricCapability(capabilities: BiometricCapability): Boolean {
-    return this is CHSesameBiometricDevice && supportedCapabilities().contains(capabilities)
-}
-
-fun CHDevices.hasAnyBiometricCapability(): Boolean {
-    return this is CHSesameBiometricDevice && supportedCapabilities().isNotEmpty()
-}
-
-fun CHDevices.isOpenSensor(): Boolean {
-    return this is CHSesameBiometricDevice && deviceType == BiometricDeviceType.OPEN_SENSOR
-}
-
 fun CHDevices.isRemote(): Boolean {
     return this is CHSesameBiometricDevice && deviceType == BiometricDeviceType.REMOTE
-}
-
-fun CHDevices.isSesameTouch(): Boolean {
-    return this is CHSesameBiometricDevice && deviceType == BiometricDeviceType.SESAME_TOUCH
-}
-
-fun CHDevices.isSesameTouchPro(): Boolean {
-    return this is CHSesameBiometricDevice && deviceType == BiometricDeviceType.SESAME_TOUCH_PRO
-}
-
-fun CHDevices.isSesameFace(): Boolean {
-    return this is CHSesameBiometricDevice && deviceType == BiometricDeviceType.SESAME_FACE
-}
-
-fun CHDevices.isSesameFacePro(): Boolean {
-    return this is CHSesameBiometricDevice && deviceType == BiometricDeviceType.SESAME_FACE_PRO
-}
-
-fun CHDevices.isSesameFaceAi(): Boolean {
-    return this is CHSesameBiometricDevice && deviceType == BiometricDeviceType.SESAME_FACE_AI
-}
-
-fun CHDevices.isSesameFaceProAi(): Boolean {
-    return this is CHSesameBiometricDevice && deviceType == BiometricDeviceType.SESAME_FACE_PRO_AI
 }

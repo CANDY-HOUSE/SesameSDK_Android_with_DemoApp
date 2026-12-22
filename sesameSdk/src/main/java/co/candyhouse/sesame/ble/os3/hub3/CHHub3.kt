@@ -1,5 +1,6 @@
 package co.candyhouse.sesame.ble.os3.hub3
 
+import android.bluetooth.BluetoothDevice
 import co.candyhouse.sesame.ble.os3.wm2.CHWifiModule2
 import co.candyhouse.sesame.ble.os3.wm2.CHWifiModule2Delegate
 
@@ -12,5 +13,5 @@ interface CHHub3Delegate : CHWifiModule2Delegate {
 
 interface CHHub3 : CHWifiModule2 {
     fun <T> isBleAvailable(result: CHResult<T>): Boolean
-    val isRelayOn: Boolean
+    fun updateFirmwareBleOnly(onResponse: CHResult<BluetoothDevice>)
 }

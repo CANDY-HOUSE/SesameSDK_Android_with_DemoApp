@@ -3,14 +3,15 @@ package co.candyhouse.sesame.ble.os3.biometric.capability.connect
 import co.candyhouse.sesame.ble.CHDeviceUtil
 import co.candyhouse.sesame.ble.CHDevices
 import co.candyhouse.sesame.ble.CHSesameConnector
+import co.candyhouse.sesame.ble.NSError
 import co.candyhouse.sesame.ble.SesameItemCode
+import co.candyhouse.sesame.ble.SesameResultCode
 import co.candyhouse.sesame.ble.os3.base.CHSesameOS3
 import co.candyhouse.sesame.ble.os3.base.SesameOS3Payload
-import co.candyhouse.sesame.ble.os3.biometric.capability.baseCapbale.CHCapabilitySupport
+import co.candyhouse.sesame.ble.os3.biometric.capability.baseCapable.CHCapabilitySupport
 import co.candyhouse.sesame.utils.CHEmpty
 import co.candyhouse.sesame.utils.CHResult
 import co.candyhouse.sesame.utils.CHResultState
-import co.candyhouse.sesame.utils.L
 import co.candyhouse.sesame.utils.base64Encode
 import co.candyhouse.sesame.utils.hexStringToByteArray
 
@@ -22,7 +23,6 @@ internal class CHDeviceConnectCapableImpl() : CHDeviceConnectCapable {
 
     override fun insertSesame(sesame: CHDevices, result: CHResult<CHEmpty>) {
         if (support?.isBleAvailable(result) == false) return
-        L.d("hcia", "送出鑰匙sesame.getKey():" + sesame.getKey())
         if (sesame is CHSesameOS3) {
             // SS5/5pro, bike2
             val ssm = sesame as CHDeviceUtil
@@ -31,6 +31,10 @@ internal class CHDeviceConnectCapableImpl() : CHDeviceConnectCapable {
             val ssmSecKa = ssm.sesame2KeyData!!.secretKey.hexStringToByteArray()
 
             support?.sendCommand(SesameOS3Payload(SesameItemCode.ADD_SESAME.value, noDashUUIDDATA + ssmSecKa)) { ssm2ResponsePayload ->
+                if (ssm2ResponsePayload.cmdResultCode != SesameResultCode.success.value) {
+                    result.invoke(Result.failure(NSError(ssm2ResponsePayload.cmdResultCode.toString(), "CBCentralManager", ssm2ResponsePayload.cmdResultCode.toInt())))
+                    return@sendCommand
+                }
                 result.invoke(Result.success(CHResultState.CHResultStateBLE(CHEmpty())))
             }
         } else {
@@ -43,7 +47,11 @@ internal class CHDeviceConnectCapableImpl() : CHDeviceConnectCapable {
             val ssmSecKa = ssm.sesame2KeyData!!.secretKey.hexStringToByteArray()
             val allKey = ssmIRData + ssmPKData + ssmSecKa
 
-            support?.sendCommand(SesameOS3Payload(SesameItemCode.ADD_SESAME.value, allKey)) {
+            support?.sendCommand(SesameOS3Payload(SesameItemCode.ADD_SESAME.value, allKey)) { res ->
+                if (res.cmdResultCode != SesameResultCode.success.value) {
+                    result.invoke(Result.failure(NSError(res.cmdResultCode.toString(), "CBCentralManager", res.cmdResultCode.toInt())))
+                    return@sendCommand
+                }
                 result.invoke(Result.success(CHResultState.CHResultStateBLE(CHEmpty())))
             }
         }
@@ -75,21 +83,31 @@ internal class CHDeviceConnectCapableImpl() : CHDeviceConnectCapable {
             val ssmIRData = b64k.toByteArray()
 
             support?.sendCommand(SesameOS3Payload(SesameItemCode.REMOVE_SESAME.value, ssmIRData)) { ssm2ResponsePayload ->
+                if (ssm2ResponsePayload.cmdResultCode != SesameResultCode.success.value) {
+                    result.invoke(Result.failure(NSError(ssm2ResponsePayload.cmdResultCode.toString(), "CBCentralManager", ssm2ResponsePayload.cmdResultCode.toInt())))
+                    return@sendCommand
+                }
                 result.invoke(Result.success(CHResultState.CHResultStateBLE(CHEmpty())))
             }
         } else { // ss5
             val noDashUUID = tag.replace("-", "")
 
             support?.sendCommand(SesameOS3Payload(SesameItemCode.REMOVE_SESAME.value, noDashUUID.hexStringToByteArray())) { ssm2ResponsePayload ->
+                if (ssm2ResponsePayload.cmdResultCode != SesameResultCode.success.value) {
+                    result.invoke(Result.failure(NSError(ssm2ResponsePayload.cmdResultCode.toString(), "CBCentralManager", ssm2ResponsePayload.cmdResultCode.toInt())))
+                    return@sendCommand
+                }
                 result.invoke(Result.success(CHResultState.CHResultStateBLE(CHEmpty())))
             }
         }
     }
 
     override fun setRadarSensitivity(payload: ByteArray, result: CHResult<CHEmpty>) {
-        L.d("sf", "蓝牙发送雷达灵敏度值：" + payload[1])
-
-        support?.sendCommand(SesameOS3Payload(SesameItemCode.SSM_OS3_RADAR_PARAM_SET.value, payload)) { _ ->
+        support?.sendCommand(SesameOS3Payload(SesameItemCode.SSM_OS3_RADAR_PARAM_SET.value, payload)) { res ->
+            if (res.cmdResultCode != SesameResultCode.success.value) {
+                result.invoke(Result.failure(NSError(res.cmdResultCode.toString(), "CBCentralManager", res.cmdResultCode.toInt())))
+                return@sendCommand
+            }
             result.invoke(Result.success(CHResultState.CHResultStateBLE(CHEmpty())))
         }
     }

@@ -28,10 +28,7 @@ data class CHSesameBotMechSettings(
 }
 
 class CHSesameBotMechStatus(override val data: ByteArray) : CHSesameProtocolMechStatus {
-    internal val motorStatus = data[4]
     private val flags = data[7].toInt()
     override var isInLockRange: Boolean = flags and 2 > 0
     override var isInUnlockRange: Boolean = flags and 4 > 0
-    override var isBatteryCritical: Boolean = flags and 32 > 0
-    override var isStop: Boolean? = (flags and 1 == 0)
 }

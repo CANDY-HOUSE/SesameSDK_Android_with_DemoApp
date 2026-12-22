@@ -15,8 +15,6 @@ internal class SesameBleReceiver {
         val segmentFlag = input[0]
         val isStartFlag = segmentFlag.toInt() and 1
         val parsingType = segmentFlag.toInt() shr 1
-//        L.d("hcia", "isStartFlag:" + isStartFlag)
-//        L.d("hcia", "parsingType:" + parsingType)
         if (isStartFlag > 0) {
             buffer = input.drop(1).toByteArray()
         } else {

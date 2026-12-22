@@ -3,7 +3,7 @@ package co.candyhouse.sesame.ble.os3.biometric.capability.palm
 import co.candyhouse.sesame.ble.CHDevices
 import co.candyhouse.sesame.ble.SSM3PublishPayload
 import co.candyhouse.sesame.ble.SesameItemCode
-import co.candyhouse.sesame.ble.os3.biometric.capability.baseCapbale.CHEventHandler
+import co.candyhouse.sesame.ble.os3.biometric.capability.baseCapable.CHEventHandler
 import co.candyhouse.sesame.ble.os3.biometric.parseData.CHSesameTouchFace
 
 class CHPalmEventHandler(private val delegate: CHPalmDelegate?) : CHEventHandler {

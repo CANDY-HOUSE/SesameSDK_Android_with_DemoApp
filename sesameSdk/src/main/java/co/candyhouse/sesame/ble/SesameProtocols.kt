@@ -14,7 +14,6 @@ internal class SesameNotifypayload(val data: ByteArray) {
 
 internal class SSM2ResponsePayload(val data: ByteArray) {
     val cmdItCode: UByte = data[0].toUByte()// login
-    val cmdOPCode: UByte = data[1].toUByte()// sync
     val cmdResultCode: UByte = data[2].toUByte()// success
     val payload: ByteArray = data.drop(3).toByteArray()
 }
@@ -98,14 +97,9 @@ enum class UUID4HistoryTagTypeEnum(val value: UShort) {
     NAME_UUID_TYPE_ANDROID_USER_BLE_UUID(14U),
     NAME_UUID_TYPE_ANDROID_USER_WIFI_UUID(16U),
     ;
-
-    companion object {
-        private val values = UUID4HistoryTagTypeEnum.entries.toTypedArray()
-        fun getByValue(value: UShort) = values.firstOrNull { it.value == value }
-    }
 }
 
-internal object Sesame2Chracs {
+internal object Sesame2Chars {
     val uuidService01: UUID = UUID.fromString("0000fd81-0000-1000-8000-00805f9b34fb")
     val uuidChr02: UUID = UUID.fromString("16860002-A5AE-9856-B6D3-DBB4C676993E")
     val uuidChr03: UUID = UUID.fromString("16860003-A5AE-9856-B6D3-DBB4C676993E")

@@ -2,12 +2,12 @@
 agp = "9.5.3"
 ksp = "2.3.7"
 androidxActivity = "1.9.0"
+androidxBrowser = "1.9.0"
 kotlinxCoroutinesAndroid = "1.7.3"
 lifecycleRuntimeKtx = "2.8.6"
 roomRuntime = "2.7.1"
 firebaseBom = "33.4.0"
 androidxAnnotation = "1.8.1"
-gson = "2.10.1"
 googleServices = "4.4.2"
 firebaseCrashlytics = "3.0.3"
 dfu = "2.5.0"
@@ -16,6 +16,7 @@ credentials = "1.6.0"
 
 [libraries]
 androidx-activity = { module = "androidx.activity:activity", version.ref = "androidxActivity" }
+androidx-browser = { module = "androidx.browser:browser", version.ref = "androidxBrowser" }
 firebase-bom = { module = "com.google.firebase:firebase-bom", version.ref = "firebaseBom" }
 firebase-messaging = { module = "com.google.firebase:firebase-messaging" }
 firebase-analytics = { module = "com.google.firebase:firebase-analytics" }
@@ -23,7 +24,6 @@ firebase-crashlytics = { module = "com.google.firebase:firebase-crashlytics" }
 androidx-annotation = { module = "androidx.annotation:annotation", version.ref = "androidxAnnotation" }
 kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "kotlinxCoroutinesAndroid" }
 androidx-lifecycle-livedata-core = { module = "androidx.lifecycle:lifecycle-livedata-core", version.ref = "lifecycleRuntimeKtx" }
-gson = { module = "com.google.code.gson:gson", version.ref = "gson" }
 androidx-room-compiler = { module = "androidx.room:room-compiler", version.ref = "roomRuntime" }
 androidx-room-ktx = { module = "androidx.room:room-ktx", version.ref = "roomRuntime" }
 androidx-room-runtime = { module = "androidx.room:room-runtime", version.ref = "roomRuntime" }

@@ -6,8 +6,8 @@ import co.candyhouse.sesame.ble.SSM3PublishPayload
 import co.candyhouse.sesame.ble.SSM3ResponsePayload
 import co.candyhouse.sesame.ble.isBleAvailable
 import co.candyhouse.sesame.ble.os3.base.SesameOS3Payload
-import co.candyhouse.sesame.ble.os3.biometric.capability.baseCapbale.CHCapabilityHost
-import co.candyhouse.sesame.ble.os3.biometric.capability.baseCapbale.CHEventHandler
+import co.candyhouse.sesame.ble.os3.biometric.capability.baseCapable.CHCapabilityHost
+import co.candyhouse.sesame.ble.os3.biometric.capability.baseCapable.CHEventHandler
 import co.candyhouse.sesame.ble.os3.biometric.capability.fingerPrint.CHFingerPrintCapable
 import co.candyhouse.sesame.ble.os3.biometric.capability.fingerPrint.CHFingerPrintCapableImpl
 import co.candyhouse.sesame.utils.CHResult
@@ -35,10 +35,6 @@ internal class CHSesameBike3Device(
 
     override fun removeEventHandler(handler: CHEventHandler) {
         fingerPrintEventHandlers.remove(handler)
-    }
-
-    override fun clearEventHandlers() {
-        fingerPrintEventHandlers.clear()
     }
 
     override fun sendCommand(payload: SesameOS3Payload, callback: (SSM3ResponsePayload) -> Unit) {

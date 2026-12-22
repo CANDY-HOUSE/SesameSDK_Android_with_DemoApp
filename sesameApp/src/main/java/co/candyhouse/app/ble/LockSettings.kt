@@ -4,6 +4,7 @@ import co.candyhouse.sesame.ble.CHDeviceLoginStatus
 import co.candyhouse.sesame.ble.CHDevices
 import co.candyhouse.sesame.ble.CHProductModel
 import co.candyhouse.sesame.ble.CHSesameLock
+import co.candyhouse.sesame.ble.CHSesameOS3Lock
 import co.candyhouse.sesame.ble.os2.bot.CHSesameBot
 import co.candyhouse.sesame.ble.os2.bot.CHSesameBotMechSettings
 import co.candyhouse.sesame.ble.os2.sesame2.CHSesame2
@@ -70,7 +71,7 @@ object LockSettings {
                 require(device.bleTxPower.toInt() != CHDevices.UNSET_BLE_TX_POWER_VALUE)
                 val value = json.getInt("value")
                 require(value in -4..20)
-                readResult<CHEmpty> { device.setBleTxPower(value.toByte(), it) }
+                readResult<CHEmpty> { (device as CHSesameOS3Lock).setBleTxPower(value.toByte(), it) }
             }
 
             "read" -> {
@@ -139,7 +140,7 @@ object LockSettings {
 
             "switchPoint" -> {
                 require(device.hasLockUnlockSwitchPointSetting)
-                awaitResult<CHEmpty> { device.setLockUnlockSwitchPoint(requireNotNull(device.mechStatus).position, it) }
+                awaitResult<CHEmpty> { (device as CHSesameOS3Lock).setLockUnlockSwitchPoint(requireNotNull(device.mechStatus).position, it) }
             }
 
             "slidingMode" -> {
@@ -158,7 +159,7 @@ object LockSettings {
                 require(device.sensorDetectIntervalMs != CHDevices.UNSET_SENSOR_DETECT_INTERVAL_MS)
                 val interval = json.getInt("value")
                 require(interval == 0 || (interval in 50..1000 && interval % 50 == 0))
-                awaitResult<CHEmpty> { device.setSensorDetectInterval(interval.toShort(), it) }
+                awaitResult<CHEmpty> { (device as CHSesameOS3Lock).setSensorDetectInterval(interval.toShort(), it) }
             }
 
             "botMode" -> {

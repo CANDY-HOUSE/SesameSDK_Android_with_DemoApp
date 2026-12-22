@@ -7,6 +7,7 @@ import co.candyhouse.sesame.ble.CHDevices
 import co.candyhouse.sesame.ble.CHProductModel
 import co.candyhouse.sesame.ble.CHSesameConnector
 import co.candyhouse.sesame.ble.CHSesameLock
+import co.candyhouse.sesame.ble.CHSesameOS3Lock
 import co.candyhouse.sesame.ble.os3.biometric.CHSesameBiometricDevice
 import co.candyhouse.sesame.ble.os3.biometric.capability.fingerPrint.CHFingerPrintCapable
 import co.candyhouse.sesame.ble.os3.biometric.capability.remoteNano.CHRemoteNanoCapable
@@ -84,7 +85,7 @@ class PeripheralSettings(private val ble: BleController, private val scope: Coro
         val keys = device.getSSM2KeysLiveData()
         val radarData = device.getRadarReceiveLiveData()
         val slotFullData = device.getSSM2SlotFullLiveData()
-        val supportData = device.getSSM2SupportLiveDataLiveData()
+        val supportData = device.getSSM2SupportLiveData()
         fun warn(code: String) {
             bindingWarnings[id] = JSONObject().put("code", code).put("revision", ++warningRevision)
             ble.snapshot()
@@ -170,7 +171,13 @@ class PeripheralSettings(private val ble: BleController, private val scope: Coro
                 "txPower" -> {
                     val value = json.getInt("value"); require(value in -4..20)
                     require(device.bleTxPower.toInt() != CHDevices.UNSET_BLE_TX_POWER_VALUE)
-                    LockSettings.awaitResult<CHEmpty> { device.setBleTxPower(value.toByte(), it) }
+                    LockSettings.awaitResult<CHEmpty> { cb ->
+                        when (device) {
+                            is CHSesameOS3Lock -> device.setBleTxPower(value.toByte(), cb)
+                            is CHSesameConnector -> device.setBleTxPower(value.toByte(), cb)
+                            else -> error("Unsupported BLE TX power")
+                        }
+                    }
                 }
 
                 "radar" -> {

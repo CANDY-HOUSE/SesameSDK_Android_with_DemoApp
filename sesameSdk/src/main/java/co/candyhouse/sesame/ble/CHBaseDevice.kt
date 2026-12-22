@@ -2,14 +2,9 @@ package co.candyhouse.sesame.ble
 
 import android.Manifest
 import android.annotation.SuppressLint
-import android.bluetooth.BluetoothDevice
-import android.bluetooth.BluetoothGatt
-import android.bluetooth.BluetoothGattCharacteristic
-import android.bluetooth.BluetoothGattDescriptor
 import android.content.pm.PackageManager
 import androidx.annotation.Keep
 import co.candyhouse.sesame.ble.CHBleManager.appContext
-import co.candyhouse.sesame.ble.CHBleManager.bluetoothAdapter
 import co.candyhouse.sesame.ble.CHDevices.Companion.UNSET_BLE_TX_POWER_VALUE
 import co.candyhouse.sesame.ble.CHDevices.Companion.UNSET_LOCK_UNLOCK_SWITCH_POINT
 import co.candyhouse.sesame.ble.CHDevices.Companion.UNSET_SENSOR_DETECT_INTERVAL_MS
@@ -18,6 +13,7 @@ import co.candyhouse.sesame.utils.CHEmpty
 import co.candyhouse.sesame.utils.CHResult
 import co.candyhouse.sesame.utils.CHResultState
 import co.candyhouse.sesame.utils.L
+import co.candyhouse.sesame.utils.isInternetAvailable
 import java.util.UUID
 
 internal interface CHDeviceUtil {
@@ -28,15 +24,10 @@ internal interface CHDeviceUtil {
 
 @Keep
 @SuppressLint("MissingPermission")
-internal open class CHBaseDevice {
+internal abstract class CHBaseDevice : BleLink.Events {
     lateinit var productModel: CHProductModel
-    val gattRxBuffer: SesameBleReceiver = SesameBleReceiver() //[數據層][收]
-    var gattTxBuffer: SesameBleTransmit? = null //[數據層][傳]
     lateinit var mSesameToken: ByteArray//第一次連線的時候從設備收亂數token準備驗證
-    var mCharacteristic: BluetoothGattCharacteristic? = null //用來發送資料給
     var delegate: CHDeviceStatusDelegate? = null
-    var deviceTimestamp: Long? = null
-    var loginTimestamp: Long? = null
     var deviceId: UUID? = null
     var isRegistered: Boolean = true
         set(value) {
@@ -87,7 +78,8 @@ internal open class CHBaseDevice {
             hasLockUnlockSwitchPointSettingValue = value
             notifyLockUnlockSwitchPointChanged()
         }
-    var mBluetoothGatt: BluetoothGatt? = null //[gatt] 控制藍芽連線的全局物件
+    /** 当前的连接，只在蓝牙线程上读写。 */
+    protected var link: BleLink? = null
     var isNeedAuthFromServer: Boolean? = false
     var mechStatus: CHSesameProtocolMechStatus? = null
         set(value) {
@@ -114,7 +106,7 @@ internal open class CHBaseDevice {
                 field = value
                 sesame2KeyData?.let {
                     deviceId = UUID.fromString(it.deviceUUID)!!
-                    isNeedAuthFromServer = it.secretKey.contains("000000")
+                    isNeedAuthFromServer = it.secretKey.startsWith("0000000000000000")
                 }
             }
         }
@@ -140,38 +132,84 @@ internal open class CHBaseDevice {
         }
     }
 
-    fun disconnect(result: CHResult<CHEmpty>) {
-        L.d("hcia", "[say] 主動要求斷開藍芽連接 :" + " bluetoothAdapter.isEnabled: " + bluetoothAdapter.isEnabled + " mBluetoothGatt:" + mBluetoothGatt)
-        // 在调用安卓的disconnect()断线之前，需要把原来enable的notify disable掉。否则会影响ESP32-C3 BLE 断线事件的触发。
-        mBluetoothGatt?.let { gatt ->
-            for (service in gatt.services) {
-                L.d("[say]", "[onServicesDiscovered] service 01 : ${service.uuid}")
-                if (service.uuid == Sesame2Chracs.uuidService01) {
-                    for (charc in service.characteristics) {
-                        L.d("[say]", "[onServicesDiscovered] charc: ${charc.uuid}")
-                        if (charc.uuid == Sesame2Chracs.uuidChr03) {
-                            gatt.setCharacteristicNotification(charc, true)
-                            val descriptor = charc.getDescriptor(UUID.fromString("00002902-0000-1000-8000-00805f9b34fb"))
-                            descriptor?.let {
-                                it.value = BluetoothGattDescriptor.DISABLE_NOTIFICATION_VALUE
-                                val check = gatt.writeDescriptor(it)
-                                L.d("[say]", "[disconnect][NOTIFICATION]【disable】 $check")
-                            }
-                        }
-                    }
+    protected open val linkSpec = BleLink.Spec(Sesame2Chars.uuidService01, Sesame2Chars.uuidChr02, Sesame2Chars.uuidChr03)
+
+    open fun connect(result: CHResult<CHEmpty>) {
+        if (CHBleManager.mScanning == CHScanStatus.BleClose) {
+            val unauthorized = appContext.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED
+            result.invoke(Result.failure(if (unauthorized) CHError.BleUnauth.value else CHError.BlePoweroff.value))
+            return
+        }
+        BleThread.post {
+            if (link != null) return@post result.invoke(Result.success(CHResultState.CHResultStateBLE(CHEmpty())))
+            val device = (this as CHDeviceUtil).advertisement?.device
+            if (device == null || deviceStatus != CHDeviceStatus.ReceivedAdV) return@post result.invoke(Result.failure(CHError.Noble.value))
+            if (isNeedAuthFromServer == true && !isInternetAvailable()) {
+                deviceStatus = CHDeviceStatus.WaitingForAuth
+                return@post result.invoke(Result.failure(CHError.NetWorkError.value))
+            }
+            deviceStatus = CHDeviceStatus.BleConnecting
+            val link = BleLink(device, linkSpec, this)
+            this.link = link
+            link.open()
+            result.invoke(Result.success(CHResultState.CHResultStateBLE(CHEmpty())))
+            // 连上后限时登录：超时就断开，等下一条广播重连，否则这条连接会一直占着设备。
+            BleThread.schedule(LOGIN_TIMEOUT_MS) {
+                if (this.link === link && deviceStatus in setOf(CHDeviceStatus.BleConnecting, CHDeviceStatus.DiscoverServices, CHDeviceStatus.BleLogining)) link.close()
+            }
+        }
+    }
+
+    open fun disconnect(result: CHResult<CHEmpty>) {
+        BleThread.post {
+            link?.close()
+            result.invoke(Result.success(CHResultState.CHResultStateBLE(CHEmpty())))
+        }
+    }
+
+    /** 访客钥匙没有密钥，由云端签名后登录。签不出或登录不了就断开，等下一条广播重连。 */
+    protected fun loginWithServerSign(token: String) {
+        val signing = link
+        CHBleSupport.backend.signGuestKey(deviceId.toString().uppercase(), token, sesame2KeyData!!.secretKey) { signed ->
+            BleThread.post {
+                // 签名期间连接断了或换了，这次签名作废，等重连后再签。
+                if (link !== signing) return@post
+                try {
+                    (this as CHDeviceUtil).login(signed.getOrThrow().data)
+                } catch (e: Exception) {
+                    L.e("CHBaseDevice", "guest key login failed", e)
+                    link?.close()
                 }
             }
         }
+    }
 
-        if (bluetoothAdapter.isEnabled) {
-            L.d("[say]", "[disconnect][start]")
-            mBluetoothGatt?.disconnect()
-        } else {
-            mBluetoothGatt?.disconnect()
-            (this as CHDeviceUtil).advertisement = null
-            CHBleManager.connectR.remove(mBluetoothGatt?.device?.address)
-        }
-        result.invoke(Result.success(CHResultState.CHResultStateBLE(CHEmpty())))
+    /** 注册没有完成，连接还在就回到可重试的状态。 */
+    protected fun failRegistration(error: Throwable, result: CHResult<CHEmpty>) {
+        if (deviceStatus == CHDeviceStatus.Registering) deviceStatus = CHDeviceStatus.ReadyToRegister
+        result.invoke(Result.failure(error))
+    }
+
+    /** 设备没有接受注册：断开，重连后换新的会话再注册。 */
+    protected fun rejectRegistration(error: Throwable, result: CHResult<CHEmpty>) {
+        failRegistration(error, result)
+        link?.close()
+    }
+
+    /** 本条连接上要发的指令立即失败，加解密状态作废。 */
+    protected abstract fun onLinkEnded()
+
+    override fun onLinkDiscovering() {
+        deviceStatus = CHDeviceStatus.DiscoverServices
+    }
+
+    override fun onLinkReady() {}
+
+    // 状态回到无信号时，下一条广播必须能重新连接，所以最后才清广播。
+    override fun onLinkClosed() {
+        link = null
+        onLinkEnded()
+        (this as CHDeviceUtil).advertisement = null
     }
 
     protected fun updateLockUnlockSwitchPointSetting(point: Short) {
@@ -188,6 +226,11 @@ internal open class CHBaseDevice {
         }
     }
 
+
+    companion object {
+        private const val LOGIN_TIMEOUT_MS = 15_000L
+        const val COMMAND_TIMEOUT_MS = 30_000L
+    }
 }
 
 internal fun <T> CHDevices.isBleAvailable(result: CHResult<T>): Boolean {
@@ -206,112 +249,4 @@ internal fun <T> CHDevices.isBleAvailable(result: CHResult<T>): Boolean {
         return false
     }
     return true
-}
-
-internal fun CHBaseDevice.toCHDevices(): CHDevices {
-    return object : CHDevices {
-        override var mechStatus: CHSesameProtocolMechStatus?
-            get() = this@toCHDevices.mechStatus
-            set(value) {
-                this@toCHDevices.mechStatus = value
-            }
-        override var deviceTimestamp: Long?
-            get() = this@toCHDevices.deviceTimestamp
-            set(value) {
-                this@toCHDevices.deviceTimestamp = value
-            }
-        override var loginTimestamp: Long?
-            get() = this@toCHDevices.loginTimestamp
-            set(value) {
-                this@toCHDevices.loginTimestamp = value
-            }
-        override var delegate: CHDeviceStatusDelegate?
-            get() = this@toCHDevices.delegate
-            set(value) {
-                this@toCHDevices.delegate = value
-            }
-
-        override var deviceStatus: CHDeviceStatus
-            get() = this@toCHDevices.deviceStatus
-            set(value) {
-                this@toCHDevices.deviceStatus = value
-            }
-        override var rssi: Int?
-            get() = this@toCHDevices.rssi
-            set(value) {
-                this@toCHDevices.rssi = value
-            }
-        override var bleTxPower: Byte
-            get() = this@toCHDevices.bleTxPower
-            set(value) {
-                this@toCHDevices.bleTxPower = value
-            }
-        override var sensorDetectIntervalMs: Short
-            get() = this@toCHDevices.sensorDetectIntervalMs
-            set(value) {
-                this@toCHDevices.sensorDetectIntervalMs = value
-            }
-        override var lockUnlockSwitchPoint: Short
-            get() = this@toCHDevices.lockUnlockSwitchPoint
-            set(value) {
-                this@toCHDevices.lockUnlockSwitchPoint = value
-            }
-        override var hasLockUnlockSwitchPointSetting: Boolean
-            get() = this@toCHDevices.hasLockUnlockSwitchPointSetting
-            set(value) {
-                this@toCHDevices.hasLockUnlockSwitchPointSetting = value
-            }
-        override var deviceId: UUID?
-            get() = this@toCHDevices.deviceId
-            set(value) {
-                this@toCHDevices.deviceId = value
-            }
-        override var isRegistered: Boolean
-            get() = this@toCHDevices.isRegistered
-            set(value) {
-                this@toCHDevices.isRegistered = value
-            }
-        override var productModel: CHProductModel
-            get() = this@toCHDevices.productModel
-            set(value) {
-                this@toCHDevices.productModel = value
-            }
-        override var batteryPercentage: Int?
-            get() = this@toCHDevices.batteryPercentage
-            set(value) {
-                this@toCHDevices.batteryPercentage = value
-            }
-
-        override fun connect(result: CHResult<CHEmpty>) {
-            // 实现 connect 方法
-        }
-
-        override fun disconnect(result: CHResult<CHEmpty>) {
-            this@toCHDevices.disconnect(result)
-        }
-
-        override fun getKey(): CHDevice {
-            return (this@toCHDevices as CHDeviceUtil).sesame2KeyData!!.copy(historyTag = null)
-        }
-
-        override fun dropKey(result: CHResult<CHEmpty>) {
-            this@toCHDevices.dropKey(result)
-        }
-
-        override fun getVersionTag(result: CHResult<String>) {
-
-        }
-
-        override fun register(result: CHResult<CHEmpty>) {
-            // 实现 register 方法
-        }
-
-        override fun reset(result: CHResult<CHEmpty>) {
-            // 实现 reset 方法
-        }
-
-        override fun updateFirmware(onResponse: CHResult<BluetoothDevice>) {
-            // 实现 updateFirmware 方法
-        }
-    }
 }

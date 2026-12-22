@@ -216,15 +216,15 @@ class SesameConnectedDeviceService : Service() {
         val status = if (connected) device.deviceStatus.name.lowercase() else if (online) cloud?.optJSONObject("stateInfo")
             ?.optString("CHSesame2Status") else device.deviceStatus.name.lowercase()
         val icon = if (device is CHSesameBot || device is CHSesameBot2) when (status) {
-            "locked", "unlocked", "moved" -> R.drawable.swtich_unlocked
-            "receivedadv", "bleconnecting" -> R.drawable.swtich_receive_ble
-            "discoverservices", "waitingforauth" -> R.drawable.swtich_waitgatt
-            "blelogining", "registering" -> R.drawable.swtich_logining
-            else -> R.drawable.swtich_no_ble
+            "locked", "unlocked", "moved" -> R.drawable.switch_unlocked
+            "receivedadv", "bleconnecting" -> R.drawable.switch_receive_ble
+            "discoverservices", "waitingforauth" -> R.drawable.switch_waitgatt
+            "blelogining", "registering" -> R.drawable.switch_logining
+            else -> R.drawable.switch_no_ble
         } else when (status) {
             "locked" -> R.drawable.icon_lock
             "unlocked", "moved" -> R.drawable.icon_unlock
-            "receivedadv", "bleconnecting" -> R.drawable.icon_receiveblee
+            "receivedadv", "bleconnecting" -> R.drawable.icon_receive_ble
             "discoverservices", "waitingforauth" -> R.drawable.icon_waitgatt
             "blelogining", "registering" -> R.drawable.icon_logining
             "nosettings" -> R.drawable.icon_nosetting

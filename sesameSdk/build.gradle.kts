@@ -30,6 +30,5 @@ publishing {
 dependencies {
     api(libs.androidx.lifecycle.livedata.core)
     api(libs.kotlinx.coroutines.core)
-    api(libs.gson)
     implementation(libs.androidx.annotation)
 }

@@ -3,9 +3,8 @@ package co.candyhouse.sesame.ble.os3.biometric.capability.face
 import co.candyhouse.sesame.ble.CHDevices
 import co.candyhouse.sesame.ble.SSM3PublishPayload
 import co.candyhouse.sesame.ble.SesameItemCode
-import co.candyhouse.sesame.ble.os3.biometric.capability.baseCapbale.CHEventHandler
+import co.candyhouse.sesame.ble.os3.biometric.capability.baseCapable.CHEventHandler
 import co.candyhouse.sesame.ble.os3.biometric.parseData.CHSesameTouchFace
-import co.candyhouse.sesame.utils.L
 
 class CHFaceEventHandler(private val delegate: CHFaceDelegate?) : CHEventHandler {
     @OptIn(ExperimentalStdlibApi::class)
@@ -34,7 +33,6 @@ class CHFaceEventHandler(private val delegate: CHFaceDelegate?) : CHEventHandler
             }
 
             SesameItemCode.SSM_OS3_FACE_MODE_SET.value -> {
-                L.d("hcia", "SSM_OS3_FACE_MODE_SET : " + payload.payload.toHexString())
                 delegate.onFaceModeChanged(device, payload.payload[0])
                 return true
             }
