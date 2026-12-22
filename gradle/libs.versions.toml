@@ -2,7 +2,6 @@
 agp = "9.5.3"
 ksp = "2.3.7"
 androidxActivity = "1.9.0"
-androidxBrowser = "1.9.0"
 kotlinxCoroutinesAndroid = "1.7.3"
 lifecycleRuntimeKtx = "2.8.6"
 roomRuntime = "2.7.1"
@@ -16,7 +15,6 @@ credentials = "1.6.0"
 
 [libraries]
 androidx-activity = { module = "androidx.activity:activity", version.ref = "androidxActivity" }
-androidx-browser = { module = "androidx.browser:browser", version.ref = "androidxBrowser" }
 firebase-bom = { module = "com.google.firebase:firebase-bom", version.ref = "firebaseBom" }
 firebase-messaging = { module = "com.google.firebase:firebase-messaging" }
 firebase-analytics = { module = "com.google.firebase:firebase-analytics" }
