@@ -19,6 +19,7 @@ class CHSesameTouchFace(data: ByteArray) {
     val id = data.sliceArray(2..idLength + 1).toHexString()
     private val nameIndex = idLength + 2
     val nameLength = data[nameIndex]
+
     /** 设备回报的名称，十六进制字符串，与 [CHSesameTouchCard.cardName] 相同。 */
     val nameUUID = (data.sliceArray(nameIndex + 1..nameIndex + nameLength)).toHexString()
 }

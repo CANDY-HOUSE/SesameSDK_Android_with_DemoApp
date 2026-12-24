@@ -2,6 +2,7 @@ package co.candyhouse.sesame.ble.os3.wm2
 
 import android.annotation.SuppressLint
 import android.bluetooth.BluetoothDevice
+import co.candyhouse.sesame.ble.BleLink
 import co.candyhouse.sesame.ble.CHBleSupport
 import co.candyhouse.sesame.ble.CHDevice
 import co.candyhouse.sesame.ble.CHDeviceLoginStatus
@@ -10,7 +11,6 @@ import co.candyhouse.sesame.ble.CHDeviceUtil
 import co.candyhouse.sesame.ble.CHDevices
 import co.candyhouse.sesame.ble.CHProductModel
 import co.candyhouse.sesame.ble.CHSesameLock
-import co.candyhouse.sesame.ble.BleLink
 import co.candyhouse.sesame.ble.CHadv
 import co.candyhouse.sesame.ble.DeviceSegmentType
 import co.candyhouse.sesame.ble.NSError
@@ -20,12 +20,12 @@ import co.candyhouse.sesame.ble.os2.sesame2.CHError
 import co.candyhouse.sesame.ble.os3.base.CHSesameOS3
 import co.candyhouse.sesame.ble.os3.base.SesameOS3BleCipher
 import co.candyhouse.sesame.ble.os3.base.SesameOS3Payload
+import co.candyhouse.sesame.utils.AesCmac
 import co.candyhouse.sesame.utils.CHEmpty
 import co.candyhouse.sesame.utils.CHResult
 import co.candyhouse.sesame.utils.CHResultState
 import co.candyhouse.sesame.utils.EccKey
 import co.candyhouse.sesame.utils.L
-import co.candyhouse.sesame.utils.AesCmac
 import co.candyhouse.sesame.utils.base64Encode
 import co.candyhouse.sesame.utils.base64decodeHex
 import co.candyhouse.sesame.utils.bytesToShort

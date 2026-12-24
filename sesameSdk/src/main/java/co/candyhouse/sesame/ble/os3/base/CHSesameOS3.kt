@@ -41,7 +41,14 @@ internal typealias SesameOS3ResponseCallback = (result: SSM3ResponsePayload) -> 
 internal abstract class CHSesameOS3 : CHBaseDevice() {
 
     var cipher: SesameOS3BleCipher? = null//[加解密層]
-    override val linkSpec get() = BleLink.Spec(Sesame2Chars.uuidService01, Sesame2Chars.uuidChr02, Sesame2Chars.uuidChr03, if (productModel in LARGE_MTU_MODELS) 251 else null, writeWithoutResponse = true)
+    override val linkSpec
+        get() = BleLink.Spec(
+            Sesame2Chars.uuidService01,
+            Sesame2Chars.uuidChr02,
+            Sesame2Chars.uuidChr03,
+            if (productModel in LARGE_MTU_MODELS) 251 else null,
+            writeWithoutResponse = true
+        )
     protected open val serialCommands: Boolean get() = false
     private val commands by lazy { BleCommands<SSM3ResponsePayload>(serialCommands, COMMAND_TIMEOUT_MS, BleThread::schedule) }
 

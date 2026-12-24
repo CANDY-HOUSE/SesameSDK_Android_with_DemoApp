@@ -64,6 +64,7 @@ internal abstract class CHSesameOS2 : CHBaseDevice() {
                 onGattSesamePublish(it)
                 if (it.cmdItCode == SesameItemCode.login.value) completeRegistration()
             }
+
             else -> {}
         }
     }

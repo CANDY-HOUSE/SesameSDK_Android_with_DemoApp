@@ -78,6 +78,7 @@ internal abstract class CHBaseDevice : BleLink.Events {
             hasLockUnlockSwitchPointSettingValue = value
             notifyLockUnlockSwitchPointChanged()
         }
+
     /** 当前的连接，只在蓝牙线程上读写。 */
     protected var link: BleLink? = null
     var isNeedAuthFromServer: Boolean? = false

@@ -399,6 +399,7 @@ class SesameActivity : ComponentActivity() {
     private fun openWebPage(url: String) {
         require(url.toUri().scheme == "https")
         returnToApp()
+        WindowCompat.getInsetsController(window, window.decorView).hide(WindowInsetsCompat.Type.ime())
         externalPage.open(url)
         web.visibility = View.INVISIBLE
         beginPageLoading()
