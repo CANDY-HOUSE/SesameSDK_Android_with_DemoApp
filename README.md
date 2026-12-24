@@ -107,7 +107,7 @@ class Backend : CHBleHost {
 | --- | --- | --- |
 | `isNetworkAvailable` | 制限付き鍵でのログインや履歴アップロードの前に、ネットワークが使えるかを判定します | `true` を返す |
 | `registerOs3` | OS3 デバイスの登録前にバックエンドへ通知し、成功が返ってから登録を続けます。鍵はアプリとデバイスの間でローカルに決まり、バックエンドの応答内容には依存しません | 成功を返す |
-| `signGuestKey` | 制限付き鍵でログインするときに呼ばれます（SDK は `secretKey` に `000000` を含む鍵を制限付き鍵として扱います）。バックエンドはデバイスの本来の鍵で `token` の AES-CMAC を計算し、16 進文字列で返します | 失敗を返す |
+| `signGuestKey` | 制限付き鍵（`secretKey` が `0` 16 桁で始まる）でログインするときに呼ばれます。バックエンドはデバイスの本来の鍵で `token` の AES-CMAC を計算し、16 進文字列で返します | 失敗を返す |
 | `shouldUploadHistory`、`postOS3History` | 前者が `true` を返すと、読み出した履歴が `postOS3History` に渡されます。成功が返ってから SDK がデバイス上のその履歴を削除します | `shouldUploadHistory` で `false` を返す |
 | `postBatteryData` | デバイスが電池データを通知したときに呼ばれます。`mapOf("batteryPercentage" to パーセント値)` を返すと、SDK がデバイスの `batteryPercentage` に反映します | 失敗を返す |
 | `updateDeviceFirmwareVersion` | ファームウェアのバージョンを読み取った後に報告します | 成功を返す |

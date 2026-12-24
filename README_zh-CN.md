@@ -107,7 +107,7 @@ class Backend : CHBleHost {
 | --- | --- | --- |
 | `isNetworkAvailable` | 受限钥匙登录、历史上传前判断网络是否可用 | 返回 `true` |
 | `registerOs3` | OS3 设备注册前通知后端，回调成功后才继续注册。钥匙由 App 与设备在本地协商，不依赖后端返回的内容 | 回调成功 |
-| `signGuestKey` | 用受限钥匙登录时调用（SDK 把 `secretKey` 含 `000000` 的钥匙视为受限钥匙）。后端以设备的真实钥匙对 `token` 计算 AES-CMAC，返回十六进制字符串 | 回调失败 |
+| `signGuestKey` | 用受限钥匙（`secretKey` 以 16 个 `0` 开头）登录时调用。后端以设备的真实钥匙对 `token` 计算 AES-CMAC，返回十六进制字符串 | 回调失败 |
 | `shouldUploadHistory`、`postOS3History` | 前者返回 `true` 时，读到的历史交给 `postOS3History`；回调成功后 SDK 才从设备删除该条 | `shouldUploadHistory` 返回 `false` |
 | `postBatteryData` | 设备上报电量数据时调用。回调 `mapOf("batteryPercentage" to 百分比)` 后，SDK 写入设备的 `batteryPercentage` | 回调失败 |
 | `updateDeviceFirmwareVersion` | 读取到固件版本后上报 | 回调成功 |

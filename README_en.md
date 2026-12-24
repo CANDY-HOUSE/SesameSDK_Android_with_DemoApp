@@ -107,7 +107,7 @@ class Backend : CHBleHost {
 | --- | --- | --- |
 | `isNetworkAvailable` | Checked before logging in with a restricted key and before uploading history | Return `true` |
 | `registerOs3` | Notifies the backend before an OS3 device is registered; registration continues once it reports success. The key is agreed locally between the app and the device and does not depend on what the backend returns | Report success |
-| `signGuestKey` | Called when logging in with a restricted key (the SDK treats a key whose `secretKey` contains `000000` as restricted). The backend computes AES-CMAC of `token` with the device's real key and returns it as a hex string | Report failure |
+| `signGuestKey` | Called when logging in with a restricted key (its `secretKey` starts with 16 `0` characters). The backend computes AES-CMAC of `token` with the device's real key and returns it as a hex string | Report failure |
 | `shouldUploadHistory`, `postOS3History` | When the former returns `true`, each history record read from the device is passed to `postOS3History`; the SDK deletes the record from the device only after success is reported | Return `false` from `shouldUploadHistory` |
 | `postBatteryData` | Called when the device reports battery data. Report `mapOf("batteryPercentage" to percentage)` and the SDK stores it in the device's `batteryPercentage` | Report failure |
 | `updateDeviceFirmwareVersion` | Reports the firmware version after it is read | Report success |
