@@ -29,7 +29,10 @@ object DeviceLocation {
                         .addOnCompleteListener { task ->
                             if (continuation.isActive) {
                                 val location = if (task.isSuccessful) task.result else null
-                                continuation.resume(location?.let { JSONObject().put("longitude", it.longitude).put("latitude", it.latitude) })
+                                continuation.resume(location?.let {
+                                    JSONObject().put("longitude", it.longitude).put("latitude", it.latitude)
+                                        .apply { if (it.hasAccuracy()) put("accuracy", it.accuracy.toDouble()) }
+                                })
                             }
                         }
                 } catch (_: SecurityException) {
