@@ -107,7 +107,7 @@ internal abstract class CHBaseDevice : BleLink.Events {
                 field = value
                 sesame2KeyData?.let {
                     deviceId = UUID.fromString(it.deviceUUID)!!
-                    isNeedAuthFromServer = it.secretKey.startsWith("0000000000000000")
+                    isNeedAuthFromServer = it.isGuestKey
                 }
             }
         }

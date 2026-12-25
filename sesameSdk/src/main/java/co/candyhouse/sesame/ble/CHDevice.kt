@@ -8,7 +8,10 @@ data class CHDevice(
     val keyIndex: String, // 2
     val secretKey: String, // 16
     val sesame2PublicKey: String // 64
-)
+) {
+    /** A guest key's [secretKey] only identifies the key; the real secret stays on the server, so it cannot sign gateway commands. */
+    val isGuestKey: Boolean get() = secretKey.startsWith("0000000000000000")
+}
 
 internal fun CHDevice.createHistag(histag_: ByteArray? = null): ByteArray {
     val histag = histag_ ?: this.historyTag ?: byteArrayOf()

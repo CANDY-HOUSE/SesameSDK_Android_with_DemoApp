@@ -211,8 +211,8 @@ class SesameConnectedDeviceService : Service() {
         val id = device.deviceId.toString()
         val cloud = (0 until app.ble.cloudRows.length()).map { app.ble.cloudRows.getJSONObject(it) }.firstOrNull { it.optString("deviceUUID").equals(id, true) }
         val connected = device.deviceStatus.value == CHDeviceLoginStatus.logined
-        val online = network.getNetworkCapabilities(network.activeNetwork)?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) == true && cloud?.optJSONObject("stateInfo")
-            ?.optBoolean("wm2State") == true
+        val online = !device.getKey().isGuestKey && network.getNetworkCapabilities(network.activeNetwork)
+            ?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) == true && cloud?.optJSONObject("stateInfo")?.optBoolean("wm2State") == true
         val status = if (connected) device.deviceStatus.name.lowercase() else if (online) cloud?.optJSONObject("stateInfo")
             ?.optString("CHSesame2Status") else device.deviceStatus.name.lowercase()
         val icon = if (device is CHSesameBot || device is CHSesameBot2) when (status) {
