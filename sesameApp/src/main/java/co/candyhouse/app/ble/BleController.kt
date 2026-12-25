@@ -268,6 +268,9 @@ class BleController(private val scope: CoroutineScope, private val backend: BleB
 
     fun device(id: String): CHDevices? = devices[id.uppercase()]
 
+    fun cloudRow(id: String): JSONObject? =
+        (0 until cloudRows.length()).map { cloudRows.getJSONObject(it) }.firstOrNull { it.optString("deviceUUID").equals(id, true) }
+
     fun deviceName(device: CHDevices): String = appliedKeys[device.deviceId.toString().uppercase()]?.historyTag?.toString(Charsets.UTF_8) ?: device.productModel.deviceModelName()
     fun historyTag(): ByteArray = history.copyOf()
     fun os2HistoryTag(): ByteArray? = os2History?.copyOf()
@@ -352,8 +355,7 @@ class BleController(private val scope: CoroutineScope, private val backend: BleB
             is CHSesameBike2 -> device.unlock(historytag = history, result = result)
             is CHSesameBot -> device.click(historyTag = os2HistoryTag(), result = result)
             is CHSesameBot2 -> {
-                val cloud = (0 until cloudRows.length()).map { cloudRows.getJSONObject(it) }.firstOrNull { it.optString("deviceUUID").equals(device.deviceId.toString(), true) }
-                val scripts = cloud?.optJSONObject("stateInfo")?.optJSONArray("scriptList")
+                val scripts = cloudRow(device.deviceId.toString())?.optJSONObject("stateInfo")?.optJSONArray("scriptList")
                 val defaultIndex =
                     scripts?.let { list -> (0 until list.length()).map { list.getJSONObject(it) }.firstOrNull { it.optInt("isDefault") == 1 }?.optInt("actionIndex") }
                 val index = if (json.has("scriptIndex")) json.optInt("scriptIndex", -1) else defaultIndex ?: device.scripts.curIdx.toInt()

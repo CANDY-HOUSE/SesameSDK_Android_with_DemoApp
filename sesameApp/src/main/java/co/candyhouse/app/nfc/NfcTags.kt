@@ -71,7 +71,7 @@ class NfcTags(
                     runCatching {
                         withTimeout(12000.milliseconds) {
                             while (device.deviceStatus.value != CHDeviceLoginStatus.logined &&
-                                (device.getKey().isGuestKey || device.deviceId.toString().uppercase() !in app.bleBackend.gatewayDevices)
+                                (ble.cloudRow(device.deviceId.toString())?.optBoolean("bleOnly") == true || device.deviceId.toString().uppercase() !in app.bleBackend.gatewayDevices)
                             ) delay(500.milliseconds)
                             ble.quickCommand(device.deviceId.toString(), "toggle")
                         }
