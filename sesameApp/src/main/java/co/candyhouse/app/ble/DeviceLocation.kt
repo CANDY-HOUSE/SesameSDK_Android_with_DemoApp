@@ -31,7 +31,7 @@ object DeviceLocation {
                                 val location = if (task.isSuccessful) task.result else null
                                 continuation.resume(location?.let {
                                     JSONObject().put("longitude", it.longitude).put("latitude", it.latitude)
-                                        .apply { if (it.hasAccuracy()) put("accuracy", it.accuracy.toDouble()) }
+                                        .apply { if (it.hasAccuracy() && it.accuracy > 0) put("accuracy", it.accuracy.toDouble()) }
                                 })
                             }
                         }
