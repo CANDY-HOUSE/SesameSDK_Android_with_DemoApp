@@ -15,6 +15,7 @@ import co.candyhouse.sesame.ble.os3.biometric.capability.passcode.CHPassCodeDele
 import co.candyhouse.sesame.ble.os3.biometric.parseData.CHSesameTouchFace
 import co.candyhouse.sesame.utils.CHEmpty
 import co.candyhouse.sesame.utils.CHResult
+import java.util.UUID
 
 /** Device notifications of one credential list, shared by all five capabilities. */
 internal interface CredentialEvents {
@@ -47,7 +48,7 @@ internal abstract class CredentialChannel(protected val device: CHDevices) {
     abstract fun delete(id: String, result: CHResult<CHEmpty>)
 
     /** Manual entry and JSON import exist for NFC cards and passcodes only. */
-    open fun add(id: ByteArray, name: String, result: CHResult<CHEmpty>): Unit = error("Manual add unsupported")
+    open fun add(id: ByteArray, nameUUID: UUID, result: CHResult<CHEmpty>): Unit = error("Manual add unsupported")
     open fun batchAdd(data: ByteArray, progress: (Int, Int) -> Unit, result: CHResult<CHEmpty>): Unit = error("Batch add unsupported")
 
     companion object {
@@ -84,7 +85,7 @@ private class Card(device: CHDevices) : CredentialChannel(device) {
 
     override fun rename(id: String, name: String, result: CHResult<CHEmpty>) = capable.cardChange(id, name, result)
     override fun delete(id: String, result: CHResult<CHEmpty>) = capable.cardDelete(id, result)
-    override fun add(id: ByteArray, name: String, result: CHResult<CHEmpty>) = capable.cardAdd(id, name, result)
+    override fun add(id: ByteArray, nameUUID: UUID, result: CHResult<CHEmpty>) = capable.cardAdd(id, nameUUID, result)
     override fun batchAdd(data: ByteArray, progress: (Int, Int) -> Unit, result: CHResult<CHEmpty>) = capable.cardBatchAdd(data, progress, result)
 }
 
@@ -133,7 +134,7 @@ private class PassCode(device: CHDevices) : CredentialChannel(device) {
 
     override fun rename(id: String, name: String, result: CHResult<CHEmpty>) = capable.keyBoardPassCodeChange(id, name, result)
     override fun delete(id: String, result: CHResult<CHEmpty>) = capable.keyBoardPassCodeDelete(id, device.deviceId.toString(), result)
-    override fun add(id: ByteArray, name: String, result: CHResult<CHEmpty>) = capable.keyBoardPassCodeAdd(id, name, result)
+    override fun add(id: ByteArray, nameUUID: UUID, result: CHResult<CHEmpty>) = capable.keyBoardPassCodeAdd(id, nameUUID, result)
     override fun batchAdd(data: ByteArray, progress: (Int, Int) -> Unit, result: CHResult<CHEmpty>) = capable.keyBoardPassCodeBatchAdd(data, progress, result)
 }
 

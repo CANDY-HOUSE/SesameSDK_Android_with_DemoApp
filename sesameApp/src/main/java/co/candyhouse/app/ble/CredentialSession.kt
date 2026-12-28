@@ -11,6 +11,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeout
 import org.json.JSONArray
 import org.json.JSONObject
+import java.util.UUID
 import kotlin.time.Duration.Companion.milliseconds
 
 /** One Biz credential page: device list state and commands; names and cloud sync live in Biz. */
@@ -117,7 +118,7 @@ internal class CredentialSession(
         }
         if (op == "credentialAdd") {
             // Biz encodes the card ID / passcode digits; the device reports the new item as a change.
-            LockSettings.awaitResult<CHEmpty> { channel.add(bytes(json.getString("value")), json.getString("name"), it) }
+            LockSettings.awaitResult<CHEmpty> { channel.add(bytes(json.getString("value")), UUID.fromString(json.getString("nameUUID")), it) }
             return
         }
         if (op == "credentialImport") {

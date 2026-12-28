@@ -1,6 +1,5 @@
 package co.candyhouse.sesame.ble.os3.biometric.capability.card
 
-import co.candyhouse.sesame.ble.NSError
 import co.candyhouse.sesame.ble.SesameItemCode
 import co.candyhouse.sesame.ble.StpItemCode
 import co.candyhouse.sesame.ble.os3.base.SesameOS3Payload
@@ -11,6 +10,8 @@ import co.candyhouse.sesame.utils.CHResult
 import co.candyhouse.sesame.utils.CHResultState
 import co.candyhouse.sesame.utils.hexStringToByteArray
 import co.candyhouse.sesame.utils.padEnd
+import co.candyhouse.sesame.utils.toByteArray
+import java.util.UUID
 
 internal open class CHCardCapableImpl() :
     CHAutoInitCapabilityImpl(),
@@ -62,19 +63,15 @@ internal open class CHCardCapableImpl() :
         }
     }
 
-    override fun cardAdd(id: ByteArray, hexName: String, result: CHResult<CHEmpty>) {
-        // 设备的名称栏位是 20 字节，固件不检查长度，超出会写到栏位之外
-        if (hexName.toByteArray().size > 20) {
-            result.invoke(Result.failure(NSError("Credential name exceeds 20 bytes", "Sesame2SDK", 601)))
-            return
-        }
+    override fun cardAdd(id: ByteArray, nameUUID: UUID, result: CHResult<CHEmpty>) {
+        val name = nameUUID.toByteArray()
         sendCommandSafely(
             SesameOS3Payload(
                 SesameItemCode.SSM_OS3_CARD_ADD.value,
                 byteArrayOf(0xF0/*CARD_DATA_USED*/.toByte()) + byteArrayOf(0x00/*CARD_TYPE_CLOUD_BASE*/.toByte()) + byteArrayOf(id.size.toByte()) + id.padEnd(
                     16,
                     0x00.toByte()
-                ) + byteArrayOf(hexName.toByteArray().size.toByte()) + hexName.toByteArray().padEnd(16, 0x00.toByte())
+                ) + byteArrayOf(name.size.toByte()) + name
             ), result
         ) { res ->
             result.invoke(Result.success(CHResultState.CHResultStateBLE(CHEmpty())))

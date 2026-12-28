@@ -51,6 +51,9 @@ internal fun ByteArray.base64Encode(): String {
 internal fun String.hexStringToByteArray() =
     ByteArray(this.length / 2) { this.substring(it * 2, it * 2 + 2).toInt(16).toByte() }
 
+internal fun UUID.toByteArray(): ByteArray =
+    ByteBuffer.allocate(16).putLong(mostSignificantBits).putLong(leastSignificantBits).array()
+
 internal var fixheader = "3059301306072a8648ce3d020106082a8648ce3d03010703420004"
 
 internal fun String.cutEccHeader(): String {
