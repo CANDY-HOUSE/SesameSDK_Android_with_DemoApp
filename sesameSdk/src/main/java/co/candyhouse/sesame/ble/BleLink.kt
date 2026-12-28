@@ -166,7 +166,9 @@ internal class BleLink(
 
     private fun subscribe(gatt: BluetoothGatt) {
         val service = gatt.getService(spec.service) ?: return finish()
-        writer = service.getCharacteristic(spec.write) ?: return finish()
+        // 2022-12 到 2025-02 出厂的固件里，同一个服务下有两个 UUID 相同的写入特征值：前一个是占位（写进去只回确认、不处理），
+        // 后一个才有效。getCharacteristic 取的是第一个，所以要取最后一个。
+        writer = service.characteristics.lastOrNull { it.uuid == spec.write } ?: return finish()
         val notifier = service.getCharacteristic(spec.notify) ?: return finish()
         this.notifier = notifier
         if (!gatt.setCharacteristicNotification(notifier, true)) return finish()
