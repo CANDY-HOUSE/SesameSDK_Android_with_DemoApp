@@ -30,6 +30,7 @@ import kotlin.time.Duration.Companion.milliseconds
 class PeripheralSettings(private val ble: BleController, private val scope: CoroutineScope) {
     private val sessions = mutableMapOf<String, String>()
     private val departures = mutableMapOf<String, Job>()
+    private val running = mutableMapOf<String, Int>()
     private val setup = mutableSetOf<String>()
     private val cleanup = mutableMapOf<String, () -> Unit>()
     private val radar = mutableMapOf<String, Int>()
@@ -138,9 +139,35 @@ class PeripheralSettings(private val ble: BleController, private val scope: Coro
         }
     }
 
-    suspend fun handle(json: JSONObject): JSONObject = withTimeout(10000.milliseconds) {
+    private fun depart(id: String, device: CHDevices) {
+        departures.remove(id)?.cancel()
+        // Allow navigation between the setting and its child pages without losing the registration connection.
+        departures[id] = scope.launch {
+            delay(600.milliseconds)
+            // A sleeping device can take longer than this to answer; the command starts the wait again when it ends.
+            if (running.containsKey(id)) return@launch
+            closeCredentials(id)
+            closing[id]?.join()
+            forget(id)
+            if (device !is CHSesameLock) device.disconnect {}
+            ble.snapshot()
+        }
+    }
+
+    suspend fun handle(json: JSONObject): JSONObject {
         val id = json.getString("deviceUUID").uppercase()
         val device = requireNotNull(ble.device(id))
+        running[id] = (running[id] ?: 0) + 1
+        try {
+            return perform(id, device, json)
+        } finally {
+            val left = running.getValue(id) - 1
+            if (left == 0) running.remove(id) else running[id] = left
+            if (departures.containsKey(id)) depart(id, device)
+        }
+    }
+
+    private suspend fun perform(id: String, device: CHDevices, json: JSONObject): JSONObject = withTimeout(10000.milliseconds) {
         val op = json.getString("operation")
         if (op == "watch") {
             departures.remove(id)?.cancel()
@@ -149,18 +176,7 @@ class PeripheralSettings(private val ble: BleController, private val scope: Coro
             if (closing[id]?.isCompleted == true) closing.remove(id)
             if (shouldConnect(device) && device.deviceStatus == CHDeviceStatus.ReceivedAdV) device.connect {}
         } else if (op == "unwatch") {
-            if (sessions[id] == json.getString("session")) {
-                departures.remove(id)?.cancel()
-                // Allow navigation between the setting and its child pages without losing the registration connection.
-                departures[id] = scope.launch {
-                    delay(600.milliseconds)
-                    closeCredentials(id)
-                    closing[id]?.join()
-                    forget(id)
-                    if (device !is CHSesameLock) device.disconnect {}
-                    ble.snapshot()
-                }
-            }
+            if (sessions[id] == json.getString("session")) depart(id, device)
         } else if (op == "credentialsClose") {
             if (credentials[id]?.token == json.getString("session")) closeCredentials(id)
         } else {
