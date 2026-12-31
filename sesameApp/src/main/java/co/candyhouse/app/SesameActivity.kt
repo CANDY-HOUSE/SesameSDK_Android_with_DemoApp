@@ -235,7 +235,7 @@ class SesameActivity : ComponentActivity() {
             },
             pushInfo = {
                 JSONObject().put("pushToken", push.token()).put("appIdentifyId", push.installationId).put("env", JSONArray(AppEnvironment.collect(this)))
-                    .put("language", resources.configuration.locales[0].toLanguageTag()).put("enabled", NotificationManagerCompat.from(this).areNotificationsEnabled())
+                    .put("enabled", NotificationManagerCompat.from(this).areNotificationsEnabled())
                     .put("platform", "android")
             },
             notificationSettings = ::openNotificationSettings,

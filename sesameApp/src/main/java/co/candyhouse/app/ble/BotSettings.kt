@@ -48,7 +48,7 @@ object BotSettings {
                     payload[22 + i * 2] = type.toByte(); payload[23 + i * 2] = time.toByte()
                 }
                 LockSettings.awaitResult<CHEmpty> { device.sendClickScript(index.toUByte(), payload, it) }
-                JSONObject().put("actionData", payload.joinToString("") { "%02x".format(it.toInt() and 255) })
+                JSONObject()
             }
 
             else -> error("Unsupported script operation")
