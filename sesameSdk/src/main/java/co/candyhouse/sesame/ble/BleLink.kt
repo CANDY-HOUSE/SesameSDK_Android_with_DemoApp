@@ -122,7 +122,14 @@ internal class BleLink(
         val writer = writer ?: return
         if (writing) return
         val chunk = outbox.firstOrNull() ?: return
-        if (write(gatt, writer, chunk)) {
+        val sent = try {
+            write(gatt, writer, chunk)
+        } catch (e: RuntimeException) {
+            // 系统蓝牙进程重启后，Android 13 起在旧连接上写会抛异常：这条连接已不可用，不再重试。
+            L.e("BleLink", "write on dead link ${device.address}", e)
+            return finish()
+        }
+        if (sent) {
             outbox.removeFirst()
             writing = true
             busySince = 0L
@@ -153,7 +160,12 @@ internal class BleLink(
     private fun writeDescriptor(gatt: BluetoothGatt, characteristic: BluetoothGattCharacteristic, value: ByteArray): Boolean {
         val descriptor = characteristic.getDescriptor(CCCD) ?: return false
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            return gatt.writeDescriptor(descriptor, value) == BluetoothStatusCodes.SUCCESS
+            return try {
+                gatt.writeDescriptor(descriptor, value) == BluetoothStatusCodes.SUCCESS
+            } catch (e: RuntimeException) {
+                L.e("BleLink", "write descriptor on dead link ${device.address}", e)
+                false
+            }
         }
         descriptor.value = value
         return gatt.writeDescriptor(descriptor)
@@ -221,8 +233,8 @@ internal class BleLink(
             @Suppress("DEPRECATION") val value = characteristic.value?.copyOf() ?: return
             BleThread.post {
                 if (gatt !== this@BleLink.gatt || closing) return@post
-                val segment = receiver.feed(value) ?: return@post
                 try {
+                    val segment = receiver.feed(value) ?: return@post
                     events.onLinkSegment(segment.first, segment.second)
                 } catch (e: Exception) {
                     // 解不开或解析不了的包跳过。所有设备共用一条线程，一台的数据有误不能让其他设备跟着崩溃。
